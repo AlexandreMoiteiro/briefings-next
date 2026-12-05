@@ -1,5 +1,7 @@
 "use client";
 
+import { isC152Registration } from "@/lib/c152-operational-presets";
+
 import { logUsageEvent } from "@/lib/usage-events";
 import { useMemo, useState } from "react";
 import { buildBriefingPdf } from "@/lib/pdf/briefing-pdf";
@@ -318,7 +320,7 @@ export function BriefingBuilderClient() {
     registration: string,
     fallbackAircraftType: string
   ) {
-    if (registration === "CS-AVC" || registration === "CS-AYR") return "C152";
+    if (isC152Registration(registration)) return "C152";
     if (registration.startsWith("CS-")) return "P2008";
     if (registration.startsWith("OE-")) return "PA28";
     return fallbackAircraftType;

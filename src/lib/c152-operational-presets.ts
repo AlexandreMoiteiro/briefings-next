@@ -1,3 +1,13 @@
+export const C152_REGISTRATIONS = ["CS-AVC", "CS-AYR", "CS-EAT"] as const;
+export type C152Registration = (typeof C152_REGISTRATIONS)[number];
+
+export function isC152Registration(value: string): value is C152Registration {
+  return C152_REGISTRATIONS.some((registration) => registration === value);
+}
+
+export const C152_STANDARD_USABLE_FUEL_GAL = 24.5;
+export const C152_STANDARD_USABLE_FUEL_L = C152_STANDARD_USABLE_FUEL_GAL * 3.785411784;
+
 export const C152_NAVLOG_SYNC_STORAGE_KEY = "briefings_c152_navlog_plan_v1";
 
 export const C152_NAVLOG_PRESET = {

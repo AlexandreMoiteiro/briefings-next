@@ -1,5 +1,7 @@
 "use client";
 
+import { C152_REGISTRATIONS } from "@/lib/c152-operational-presets";
+
 import { useEffect, useState, type MouseEvent as ReactMouseEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import {
@@ -40,7 +42,7 @@ const AIRCRAFT_CHOICES: readonly AircraftChoice<Aircraft>[] = [
   {
     value: "Cessna 152",
     name: "Cessna 152",
-    registrations: "CS-AVC · CS-AYR",
+    registrations: C152_REGISTRATIONS.join(" · "),
     imageSrc: "/aircraft/c152.png",
   },
   {

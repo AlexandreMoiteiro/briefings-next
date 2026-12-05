@@ -1,4 +1,4 @@
-import { C152_NAVLOG_PRESET } from "@/lib/c152-operational-presets";
+import { C152_NAVLOG_PRESET, C152_REGISTRATIONS, isC152Registration } from "@/lib/c152-operational-presets";
 
 export const CUSTOM_AIRCRAFT_TYPE = "Custom aircraft" as const;
 
@@ -154,7 +154,7 @@ export const piperRegistrations = [
   "OE-KPH",
 ];
 
-export const c152Registrations = [C152_NAVLOG_PRESET.registration, "CS-AYR"];
+export const c152Registrations = [...C152_REGISTRATIONS];
 
 export const navlogReferenceLayers: NavlogReferenceLayer[] = [
   "IFR",
@@ -201,7 +201,7 @@ export function getAircraftTypeFromRegistration(
   registration: string
 ): NavlogAircraftType {
   if (p2006tRegistrations.includes(registration)) return "Tecnam P2006T";
-  if (c152Registrations.includes(registration)) return "Cessna 152";
+  if (isC152Registration(registration)) return "Cessna 152";
   if (registration.startsWith("CS-")) return "Tecnam P2008";
   if (registration.startsWith("OE-")) return "Piper PA-28";
   return CUSTOM_AIRCRAFT_TYPE;

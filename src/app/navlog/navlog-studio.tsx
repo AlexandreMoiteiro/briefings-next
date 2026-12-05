@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { logUsageEvent } from "@/lib/usage-events";
 import { C152_NAVLOG_PRESET } from "@/lib/c152-operational-presets";
-import { C152_CS_AYR } from "@/lib/performance/c152-performance";
+import { C152_STANDARD_USABLE_FUEL_GAL, C152_STANDARD_USABLE_FUEL_L, isC152Registration } from "@/lib/c152-operational-presets";
 import { loadAllNavlogData } from "@/lib/navlog-data";
 import { navlogRouteTimes } from "@/lib/navlog-route-times";
 import { displayRouteCategory } from "@/lib/navlog-route-category";
@@ -204,7 +204,6 @@ export function NavlogStudio({ aircraftType, onOpenAccount }: { aircraftType: Na
   const [showPerformance, setShowPerformance] = useState(false);
   const [manualMapClickEnabled, setManualMapClickEnabled] = useState(false);
   const [windConfirmed, setWindConfirmed] = useState(false);
-  const [ayrTankConfiguration, setAyrTankConfiguration] = useState<"" | "standard" | "long-range">("");
 
   const [selectedRouteId, setSelectedRouteId] = useState("");
   const [routeSearch, setRouteSearch] = useState("");
@@ -225,13 +224,8 @@ export function NavlogStudio({ aircraftType, onOpenAccount }: { aircraftType: Na
 
   const isCustomAircraft = aircraftType === CUSTOM_AIRCRAFT_TYPE;
   const registrationOptions = getRegistrationsForAircraft(aircraftType);
-  const isC152Ayr = setup.registration === "CS-AYR";
-  const ayrFuelCapacityL =
-    ayrTankConfiguration === "standard"
-      ? C152_CS_AYR.standardFuelUsableGal * LITERS_PER_US_GALLON
-      : ayrTankConfiguration === "long-range"
-        ? C152_CS_AYR.longRangeFuelUsableGal * LITERS_PER_US_GALLON
-        : null;
+  const isFleetC152 = aircraftType === "Cessna 152" && isC152Registration(setup.registration);
+  const c152ManualFuel = isFleetC152 && setup.registration !== "CS-AVC";
   const aircraftPerformanceValuesReady =
     setup.climbTas > 0 &&
     setup.cruiseTas > 0 &&
@@ -623,14 +617,13 @@ export function NavlogStudio({ aircraftType, onOpenAccount }: { aircraftType: Na
 
   async function exportNavlogPdf() {
     if (
-      isC152Ayr &&
-      (ayrFuelCapacityL === null ||
-        !Number.isFinite(setup.startEfob) ||
+      isFleetC152 &&
+      (!Number.isFinite(setup.startEfob) ||
         setup.startEfob <= 0 ||
-        setup.startEfob > ayrFuelCapacityL)
+        setup.startEfob > C152_STANDARD_USABLE_FUEL_L)
     ) {
       window.alert(
-        "CS-AYR: verify the installed fuel tanks and enter the actual starting fuel quantity within the usable tank capacity before exporting."
+        `${setup.registration}: enter the actual starting fuel quantity within the standard usable tank capacity (${C152_STANDARD_USABLE_FUEL_GAL} US gal) before exporting.`
       );
       return;
     }
@@ -916,13 +909,12 @@ export function NavlogStudio({ aircraftType, onOpenAccount }: { aircraftType: Na
                     ...current,
                     registration: nextRegistration,
                     startEfob:
-                      nextRegistration === "CS-AYR"
+                      isC152Registration(nextRegistration) && nextRegistration !== "CS-AVC"
                         ? 0
                         : nextRegistration === "CS-AVC"
                           ? C152_NAVLOG_PRESET.startEfobL
                           : current.startEfob,
                   }));
-                  setAyrTankConfiguration("");
                 }}
                 className="h-10 w-full border-0 bg-transparent p-0 text-base font-semibold outline-none"
               >
@@ -958,7 +950,8 @@ export function NavlogStudio({ aircraftType, onOpenAccount }: { aircraftType: Na
               <input
                 type="number"
                 min={0}
-                max={isC152Ayr ? ayrFuelCapacityL ?? 0 : 300}
+                max={isFleetC152 ? C152_STANDARD_USABLE_FUEL_L : 300}
+                step={isFleetC152 ? 0.1 : 1}
                 value={setup.startEfob}
                 onChange={(event) => updateSetup("startEfob", Number(event.target.value))}
                 className="h-10 min-w-0 flex-1 border-0 bg-transparent p-0 text-base font-semibold outline-none"
@@ -1009,27 +1002,12 @@ export function NavlogStudio({ aircraftType, onOpenAccount }: { aircraftType: Na
             </div>
           </div>
         </div>
-        {isC152Ayr ? (
+        {isFleetC152 ? (
           <div className="border-t border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-            <label className="flex flex-wrap items-center gap-3">
-              <span className="font-semibold">CS-AYR installed tanks:</span>
-              <select
-                value={ayrTankConfiguration}
-                onChange={(event) => {
-                  setAyrTankConfiguration(event.target.value as "" | "standard" | "long-range");
-                  updateSetup("startEfob", 0);
-                }}
-                className="rounded-lg border border-amber-300 bg-white px-2 py-1.5 text-sm"
-              >
-                <option value="">Select verified configuration</option>
-                <option value="standard">Standard · 24.5 US gal usable</option>
-                <option value="long-range">Long-range · 37.5 US gal usable</option>
-              </select>
-            </label>
-            <p className="mt-2 text-xs leading-5">
-              No CS-AVC fuel quantity is copied to CS-AYR. Confirm the tank
-              installation and enter the actual start EFOB in litres before PDF export.
-            </p>
+            <p>Standard tanks · {C152_STANDARD_USABLE_FUEL_GAL} US gal usable</p>
+            {c152ManualFuel ? (
+              <p className="mt-1 text-xs leading-5">Enter this aircraft&apos;s actual start EFOB in litres. Fuel from another airframe is not copied.</p>
+            ) : null}
           </div>
         ) : null}
 
