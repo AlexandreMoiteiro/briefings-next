@@ -29,6 +29,9 @@ export type NotamApiResponse = {
   truncated: boolean;
   fetchedAt: string;
   message?: string;
+  sourceSynchronizedAt?: string;
+  sourceExpiresAt?: string;
+  officialBriefingUrl?: string;
 };
 
 export type NotamBbox = {
