@@ -1,5 +1,7 @@
 "use client";
 
+import type { C152Registration } from "@/lib/c152-operational-presets";
+
 import {
   useEffect,
   useRef,
@@ -22,7 +24,7 @@ type PerformanceUsageTrackerProps = {
     | "Piper PA-28"
     | "Cessna 152";
   children: ReactNode;
-  registration?: "CS-AVC" | "CS-AYR";
+  registration?: C152Registration;
 };
 
 type JsonRecord = Record<string, unknown>;

@@ -1,7 +1,8 @@
+import type { C152Registration } from "@/lib/c152-operational-presets";
 export type BriefingAircraftOverride = {
   enabled: boolean;
   aircraftType: "Tecnam P2006T" | "Cessna 152";
-  registration: "CS-EAQ" | "CS-EBX" | "D-GSEV" | "CS-AVC" | "CS-AYR";
+  registration: "CS-EAQ" | "CS-EBX" | "D-GSEV" | C152Registration;
 };
 
 let missionObjectivesPdf: File | null = null;

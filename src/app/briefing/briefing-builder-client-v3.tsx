@@ -1,5 +1,7 @@
 "use client";
 
+import { C152_REGISTRATIONS, isC152Registration } from "@/lib/c152-operational-presets";
+
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { BriefingBuilderClient as BaseBriefingBuilderClient } from "./briefing-builder-client";
@@ -27,7 +29,6 @@ const PA28_REGISTRATIONS = [
   "OE-KPF",
   "OE-KPH",
 ] as const;
-const C152_REGISTRATIONS = ["CS-AVC", "CS-AYR"] as const;
 
 type AircraftTypeValue = "P2006T" | "P2008" | "PA28" | "C152";
 
@@ -111,7 +112,7 @@ function aircraftTypeForRegistration(registration: string): AircraftTypeValue | 
   if ((PA28_REGISTRATIONS as readonly string[]).includes(registration)) {
     return "PA28";
   }
-  if ((C152_REGISTRATIONS as readonly string[]).includes(registration)) {
+  if (isC152Registration(registration)) {
     return "C152";
   }
   return null;
@@ -148,12 +149,12 @@ function syncOverride(
 
   if (
     aircraftTypeSelect?.value === "C152" &&
-    (C152_REGISTRATIONS as readonly string[]).includes(registration)
+    isC152Registration(registration)
   ) {
     setBriefingAircraftOverride({
       enabled: true,
       aircraftType: "Cessna 152",
-      registration: registration as "CS-AVC" | "CS-AYR",
+      registration,
     });
     return;
   }

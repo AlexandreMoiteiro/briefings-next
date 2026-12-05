@@ -1,5 +1,7 @@
 "use client";
 
+import type { C152Registration } from "@/lib/c152-operational-presets";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { formatOperationalMinutes } from "@/lib/operational-duration";
@@ -511,7 +513,7 @@ function englishWarning(message: string) {
 }
 
 type C152ClientV3Props = {
-  registration?: "CS-AVC" | "CS-AYR";
+  registration?: C152Registration;
   basicEmptyWeightLb?: number | null;
   basicEmptyMomentLbIn?: number | null;
   usableFuelCapacityGal?: number | null;
@@ -535,9 +537,9 @@ export function C152ClientV3({
     Number.isFinite(usableFuelCapacityGal) &&
     usableFuelCapacityGal > 0;
   const aircraftDataReady = hasBasicEmptyData && hasFuelCapacity;
-  const fullUsableFuelL = hasFuelCapacity
-    ? Math.round(c152GallonsToLiters(usableFuelCapacityGal) * 10) / 10
-    : 0;
+  const exactUsableFuelL = hasFuelCapacity ? c152GallonsToLiters(usableFuelCapacityGal) : 0;
+  // Don't initialize a tenth-litre input above the exact tank limit used by W&B.
+  const fullUsableFuelL = Math.floor(exactUsableFuelL * 10) / 10;
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [legs, setLegs] = useState<PerformanceLegInput[]>(INITIAL_LEGS);
   const [weatherBusy, setWeatherBusy] = useState(false);
@@ -670,15 +672,20 @@ export function C152ClientV3({
     }
   }
 
+  const pdfBlockers: string[] = [];
+  if (!wb) {
+    pdfBlockers.push("Enter this aircraft's basic empty weight and full moment.");
+  } else if (registration !== "CS-AVC") {
+    if (!wb.weightOk) pdfBlockers.push("Takeoff weight exceeds the maximum.");
+    if (!wb.cgOk) pdfBlockers.push("Takeoff centre of gravity is outside the permitted envelope.");
+    if (!wb.baggageOk) pdfBlockers.push("Baggage exceeds a loading limit.");
+    if (!wb.fuelOk) pdfBlockers.push("Usable fuel loaded exceeds the standard tank capacity.");
+    if (!wb.overallOk && !pdfBlockers.length) pdfBlockers.push("The mass and balance checks did not pass.");
+    if (!fuelPlan.fuelSufficient) pdfBlockers.push("Loaded fuel is below the required ramp fuel.");
+  }
+
   async function exportOfficialPdf() {
-    if (!wb) {
-      setPdfError("Enter CS-AYR's basic empty weight, moment and tank configuration before exporting.");
-      return;
-    }
-    if (registration === "CS-AYR" && (!wb.overallOk || !fuelPlan.fuelSufficient)) {
-      setPdfError("Check weight, CG, baggage and fuel before exporting the CS-AYR performance sheet.");
-      return;
-    }
+    if (!wb || pdfBlockers.length) return;
     setPdfBusy(true);
     setPdfError("");
     try {
@@ -740,7 +747,7 @@ export function C152ClientV3({
             </div>
             <div className="rounded-xl border border-sky-200 bg-white p-3">
               <p className="text-zinc-500">Usable fuel</p>
-              <p className="mt-1 font-semibold">{hasFuelCapacity ? exactFuel(fullUsableFuelL) : "Select tank configuration"}</p>
+              <p className="mt-1 font-semibold">{hasFuelCapacity ? exactFuel(fullUsableFuelL) : "Tank capacity unavailable"}</p>
             </div>
             <div className="rounded-xl border border-sky-200 bg-white p-3">
               <p className="text-zinc-500">Demonstrated crosswind</p>
@@ -799,7 +806,7 @@ export function C152ClientV3({
             value={loading.fuelL}
             min={0}
             max={fullUsableFuelL}
-            step={0.5}
+            step={0.1}
             hint={exactFuel(loading.fuelL)}
             onChange={updateLoadedFuel}
           />
@@ -872,7 +879,7 @@ export function C152ClientV3({
           </>
         ) : (
           <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
-            The CS-AYR Mass &amp; Balance table and CG track will calculate here
+            The {registration} Mass &amp; Balance table and CG track will calculate here
             after you enter its basic empty weight, moment and fuel tank configuration above.
             The rest of the Performance form is already available to fill in.
           </div>
@@ -1205,16 +1212,19 @@ export function C152ClientV3({
           <button
             type="button"
             onClick={() => void exportOfficialPdf()}
-            disabled={pdfBusy || !wb || (registration === "CS-AYR" && (!wb.overallOk || !fuelPlan.fuelSufficient))}
+            disabled={pdfBusy || pdfBlockers.length > 0}
             className="rounded-xl bg-orange-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-700 disabled:bg-zinc-300"
           >
             {pdfBusy ? "Generating..." : "Export RVP.CFI.066.02"}
           </button>
         </div>
-        {!wb ? (
-          <p className="mt-3 text-sm text-orange-900">
-            PDF export unlocks after the CS-AYR aircraft-specific values are entered.
-          </p>
+        {pdfBlockers.length ? (
+          <div className="mt-3 text-sm text-orange-900" aria-live="polite">
+            <p className="font-semibold">PDF export is unavailable:</p>
+            <ul className="ml-5 list-disc">
+              {pdfBlockers.map((reason) => <li key={reason}>{reason}</li>)}
+            </ul>
+          </div>
         ) : null}
         {pdfError ? (
           <p className="mt-3 text-sm font-medium text-red-700">{pdfError}</p>

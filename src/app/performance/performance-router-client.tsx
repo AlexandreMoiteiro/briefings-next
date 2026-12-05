@@ -1,5 +1,7 @@
 "use client";
 
+import { C152_REGISTRATIONS } from "@/lib/c152-operational-presets";
+
 import { useMemo, useState } from "react";
 import {
   AircraftPicker,
@@ -39,7 +41,7 @@ const OPTIONS: readonly AircraftChoice<PerformanceMode>[] = [
   {
     value: "C152",
     name: "Cessna 152",
-    registrations: "CS-AVC · CS-AYR",
+    registrations: C152_REGISTRATIONS.join(" · "),
     imageSrc: "/aircraft/c152.png",
     imageAlt: "Cessna 152",
   },

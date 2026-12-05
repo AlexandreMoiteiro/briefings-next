@@ -1,3 +1,4 @@
+import { C152_STANDARD_USABLE_FUEL_GAL, C152_STANDARD_USABLE_FUEL_L } from "@/lib/c152-operational-presets";
 import type { PerformanceLegResult } from "@/lib/performance/aerodrome-performance";
 
 const FT_TO_M = 0.3048;
@@ -23,24 +24,12 @@ export const C152_CS_AVC = {
   baggageArea2MaxLb: 40,
   baggageCombinedMaxLb: 120,
   standardFuelTotalGal: 26,
-  standardFuelUsableGal: 24.5,
-  standardFuelUsableL: 24.5 * US_GAL_TO_L,
+  standardFuelUsableGal: C152_STANDARD_USABLE_FUEL_GAL,
+  standardFuelUsableL: C152_STANDARD_USABLE_FUEL_L,
   fuelDensityLbGal: 6,
   defaultStartTaxiRunupGal: 0.8,
   maxDemonstratedCrosswindKt: 12,
   cruiseMaxRpmExceptTakeoffClimb: 2440,
-} as const;
-
-// Aircraft identity and POH tank options only. CS-AYR's actual weighing data and
-// installed tank configuration must come from its current aircraft records.
-export const C152_CS_AYR = {
-  registration: "CS-AYR",
-  serialNumber: "152-81575",
-  year: 1978,
-  basicEmptyWeightLb: null,
-  basicEmptyMomentLbIn: null,
-  standardFuelUsableGal: 24.5,
-  longRangeFuelUsableGal: 37.5,
 } as const;
 
 export type C152WeightBalanceInput = {
