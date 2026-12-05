@@ -105,6 +105,25 @@ export function NotamMapWorkspace() {
   const [loading, setLoading] = useState(true);
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [status, setStatus] = useState("");
+  const [syncedAt, setSyncedAt] = useState<string>();
+  const [expiresAt, setExpiresAt] = useState<string>();
+
+  useEffect(() => {
+    if (!expiresAt) return;
+    const remaining = () => Date.parse(expiresAt) - Date.now();
+    const hideExpired = () => {
+      if (remaining() > 0) return;
+      setNotams([]);
+      setSyncedAt(undefined);
+      setStatus("NOTAM data expired. Use the official NAV Portugal briefing.");
+    };
+    const timer = window.setTimeout(hideExpired, Math.max(0, remaining()));
+    document.addEventListener("visibilitychange", hideExpired);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", hideExpired);
+    };
+  }, [expiresAt]);
   const [input, setInput] = useState("");
   const dayOptions = useMemo(() => buildDayOptions(), []);
   const [selectedDayKey, setSelectedDayKey] = useState(
@@ -169,6 +188,8 @@ export function NotamMapWorkspace() {
 
       const result = data as NotamApiResponse;
       setConfigured(result.configured);
+      setSyncedAt(result.sourceSynchronizedAt);
+      setExpiresAt(result.sourceExpiresAt);
 
       if (!result.configured) {
         setNotams([]);
@@ -177,10 +198,13 @@ export function NotamMapWorkspace() {
       }
 
       setNotams(result.notices);
-      setStatus(result.truncated ? "Some NOTAMs could not be loaded." : "");
+      setStatus(result.message || (result.truncated ? "Some NOTAMs could not be loaded." : ""));
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
       console.error(error);
+      setNotams([]);
+      setSyncedAt(undefined);
+      setExpiresAt(undefined);
       setStatus(
         error instanceof Error ? error.message : "Could not load NOTAMs."
       );
@@ -254,6 +278,7 @@ export function NotamMapWorkspace() {
       <section>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div className="text-sm text-zinc-500">
+            {syncedAt ? <time className="block" dateTime={syncedAt}>Last source sync: {syncedAt.slice(0, 16).replace("T", " ")} UTC</time> : null}
             {configured === false ? (
               <span>{status}</span>
             ) : status ? (
@@ -283,7 +308,9 @@ export function NotamMapWorkspace() {
         />
 
         <p className="mt-3 text-xs leading-5 text-zinc-500">
-          Map overlay for situational awareness. Confirm applicability, validity, schedule and operational details in the official briefing before flight.
+          Map overlay for situational awareness. Confirm applicability, validity, schedule and operational details in the{" "}
+          <a className="underline" href="https://fplbriefing.nav.pt/login" target="_blank" rel="noreferrer">official NAV Portugal briefing</a>{" "}
+          before flight.
         </p>
       </section>
 
