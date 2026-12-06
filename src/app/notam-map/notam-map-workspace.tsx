@@ -283,7 +283,8 @@ export function NotamMapWorkspace() {
         />
 
         <p className="mt-3 text-xs leading-5 text-zinc-500">
-          Map overlay for situational awareness. Confirm applicability, validity, schedule and operational details in the official briefing before flight.
+          Source: <a className="font-semibold underline" href="https://notac.aero/">NOTAC</a>. Not an official source of aeronautical information. This map is for situational awareness only. Before flight, confirm applicability, validity, schedule and operational details with the{" "}
+          <a className="font-semibold underline" href="https://fplbriefing.nav.pt/login">official NAV Portugal briefing</a>.
         </p>
       </section>
 
