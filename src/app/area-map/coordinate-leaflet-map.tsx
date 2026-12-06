@@ -434,8 +434,13 @@ function NotamDetails({ notam }: { notam: PlotNotam }) {
           </span>
         </div>
       </div>
-      {notam.shortReading ? (
-        <p className="text-xs leading-5 text-zinc-800">{notam.shortReading}</p>
+      {notam.shortReading && notam.text ? (
+        <div className="space-y-0.5">
+          <p className="text-[11px] font-semibold text-zinc-600">
+            Machine-generated reading (NOTAC). May be incorrect.
+          </p>
+          <p className="text-xs leading-5 text-zinc-800">{notam.shortReading}</p>
+        </div>
       ) : null}
       <div className="grid gap-0.5 text-[11px] text-zinc-500">
         <span>
