@@ -3,16 +3,11 @@ import { navigationItems } from "@/lib/navigation";
 
 type NavItem = (typeof navigationItems)[number];
 
-function ToolCard({ item, index, featured = false }: { item: NavItem; index?: number; featured?: boolean }) {
+function ToolCard({ item, index }: { item: NavItem; index?: number }) {
   return (
     <Link
       href={item.href}
-      className={[
-        "group block h-full rounded-3xl border p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md",
-        featured
-          ? "min-h-52 border-sky-200 bg-gradient-to-br from-sky-50 via-white to-white sm:p-7 hover:border-sky-400"
-          : "border-zinc-200 bg-white hover:border-zinc-400",
-      ].join(" ")}
+      className="group block h-full rounded-2xl border border-zinc-200 bg-white p-5 transition hover:border-zinc-400 hover:shadow-sm"
     >
       <div className="flex items-start justify-between gap-4">
         <div>
@@ -26,7 +21,7 @@ function ToolCard({ item, index, featured = false }: { item: NavItem; index?: nu
               {item.eyebrow}
             </p>
           </div>
-          <h2 className={"mt-3 font-semibold tracking-tight text-zinc-950 " + (featured ? "text-2xl sm:text-3xl" : "text-xl")}>
+          <h2 className="mt-3 text-xl font-semibold tracking-tight text-zinc-950">
             {item.title}
           </h2>
         </div>
@@ -35,16 +30,6 @@ function ToolCard({ item, index, featured = false }: { item: NavItem; index?: nu
         </span>
       </div>
       <p className="mt-3 text-sm leading-6 text-zinc-600">{item.description}</p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {item.details.map((detail) => (
-          <span
-            key={detail}
-            className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-600"
-          >
-            {detail}
-          </span>
-        ))}
-      </div>
     </Link>
   );
 }
@@ -55,10 +40,10 @@ export default function HomePage() {
   const meteorology = navigationItems.find((item) => item.href === "/meteorology");
 
   return (
-    <div className="space-y-10">
-      <header className="border-b border-zinc-200 pb-7">
+    <div className="space-y-8">
+      <header className="border-b border-zinc-200 pb-6">
         <p className="text-sm font-semibold text-zinc-500">Flight preparation</p>
-        <h1 className="mt-2 text-4xl font-semibold tracking-tight text-zinc-950 md:text-6xl">
+        <h1 className="mt-2 text-4xl font-semibold tracking-tight text-zinc-950 md:text-5xl">
           Briefings
         </h1>
         <p className="mt-4 max-w-2xl text-base leading-7 text-zinc-600 sm:text-lg">
@@ -85,15 +70,11 @@ export default function HomePage() {
             Maps &amp; tools
           </p>
         </div>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {mapTools.map((item) => (
             <ToolCard key={item.href} item={item} />
           ))}
-          {meteorology ? (
-            <div className="md:col-span-2">
-              <ToolCard item={meteorology} featured />
-            </div>
-          ) : null}
+          {meteorology ? <ToolCard item={meteorology} /> : null}
         </div>
       </section>
     </div>

@@ -451,7 +451,21 @@ export function StandardAircraftClient({
             <>
               <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3"><p className="text-xs text-zinc-500">Total mass</p><p className="text-lg font-semibold">{whole(tecnam.total.weightKg)} kg</p></div>
               <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3"><p className="text-xs text-zinc-500">CG</p><p className="text-lg font-semibold">{tecnam.total.cgM?.toFixed(3)} m</p></div>
-              <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3"><p className="text-xs text-zinc-500">Below MTOW</p><p className="text-lg font-semibold">{whole(tecnam.remainingByMtowKg)} kg</p></div>
+              <div className={[
+                "rounded-xl border p-3",
+                tecnam.total.weightKg > TECNAM.maxTakeoffWeightKg
+                  ? "border-red-200 bg-red-50"
+                  : "border-zinc-200 bg-zinc-50",
+              ].join(" ")}>
+                <p className={tecnam.total.weightKg > TECNAM.maxTakeoffWeightKg ? "text-xs font-medium text-red-700" : "text-xs text-zinc-500"}>
+                  {tecnam.total.weightKg > TECNAM.maxTakeoffWeightKg ? "Over MTOW by" : "Margin to MTOW"}
+                </p>
+                <p className={tecnam.total.weightKg > TECNAM.maxTakeoffWeightKg ? "text-lg font-semibold text-red-800" : "text-lg font-semibold"}>
+                  {whole(tecnam.total.weightKg > TECNAM.maxTakeoffWeightKg
+                    ? tecnam.total.weightKg - TECNAM.maxTakeoffWeightKg
+                    : tecnam.remainingByMtowKg)} kg
+                </p>
+              </div>
             </>
           )}
         </div>

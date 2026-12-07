@@ -66,12 +66,8 @@ export function AviationMapClient() {
   const [mapSourceMode, setMapSourceMode] = useState<MapSourceMode>(
     hasVfrChartOverlay ? "vfr-chart" : "standard"
   );
-  const [activeLayers, setActiveLayers] = useState<AviationLayer[]>([
-    "AD",
-    "VFR",
-    "IFR",
-    "VOR",
-  ]);
+  // Start with the aerodromes users most often need; add denser point layers on demand.
+  const [activeLayers, setActiveLayers] = useState<AviationLayer[]>(["AD"]);
   const [selectedPoint, setSelectedPoint] = useState<NavlogPoint | null>(null);
 
   useEffect(() => {

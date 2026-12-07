@@ -1258,7 +1258,7 @@ export function NavlogStudio({ aircraftType, onOpenAccount }: { aircraftType: Na
                     <p>{routeLibraryScope === "personal" && !accountUser
                       ? "Sign in to view your private routes."
                       : routeLibraryScope === "featured" && verifiedRouteCount === 0
-                        ? "Default routes are being reviewed. Please try again soon."
+                        ? "Default routes are temporarily unavailable. You can still enter a route below or place points on the map."
                         : "No matching routes."}</p>
                   </div>
                 ) : routeSections.map((section) => (
