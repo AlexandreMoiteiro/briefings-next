@@ -1234,7 +1234,7 @@ export function C152ClientV3({
             disabled={pdfBusy || pdfBlockers.length > 0}
             className="rounded-xl bg-orange-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-700 disabled:bg-zinc-300"
           >
-            {pdfBusy ? "Generating..." : draftRequired ? "Export draft PDF · NOT FOR FLIGHT" : "Export RVP.CFI.066.02"}
+            {pdfBusy ? "Generating..." : draftRequired ? "Export RVP.CFI.066.02 draft · NOT FOR FLIGHT" : "Export RVP.CFI.066.02"}
           </button>
         </div>
         {pdfBlockers.length ? (
