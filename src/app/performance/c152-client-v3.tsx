@@ -672,17 +672,25 @@ export function C152ClientV3({
     }
   }
 
+  // Missing aircraft data remains a hard stop. Planning-limit failures may only
+  // be exported as a conspicuously marked, non-operational draft for correction.
   const pdfBlockers: string[] = [];
   if (!wb) {
-    pdfBlockers.push("Enter this aircraft's basic empty weight and full moment.");
-  } else if (registration !== "CS-AVC") {
-    if (!wb.weightOk) pdfBlockers.push("Takeoff weight exceeds the maximum.");
-    if (!wb.cgOk) pdfBlockers.push("Takeoff centre of gravity is outside the permitted envelope.");
-    if (!wb.baggageOk) pdfBlockers.push("Baggage exceeds a loading limit.");
-    if (!wb.fuelOk) pdfBlockers.push("Usable fuel loaded exceeds the standard tank capacity.");
-    if (!wb.overallOk && !pdfBlockers.length) pdfBlockers.push("The mass and balance checks did not pass.");
-    if (!fuelPlan.fuelSufficient) pdfBlockers.push("Loaded fuel is below the required ramp fuel.");
+    pdfBlockers.push("Enter this aircraft's basic empty weight and moment or CG arm.");
   }
+  const planningIssues: string[] = [];
+  if (wb) {
+    if (!wb.weightOk) planningIssues.push(`Takeoff weight ${wb.takeoff.weightLb.toFixed(1)} lb exceeds MTOW ${C152_CS_AVC.maxTakeoffWeightLb} lb.`);
+    if (!wb.cgOk) planningIssues.push(`Takeoff CG ${wb.takeoff.cgIn.toFixed(2)} in is outside ${wb.takeoff.forwardLimitIn.toFixed(2)}–${wb.takeoff.aftLimitIn.toFixed(2)} in.`);
+    if (!wb.baggageOk) planningIssues.push("Baggage exceeds a loading limit.");
+    if (!wb.fuelOk) planningIssues.push("Usable fuel loaded exceeds the selected tank capacity.");
+    if (!wb.overallOk && !planningIssues.length) planningIssues.push("The mass and balance checks did not pass.");
+    if (!fuelPlan.fuelSufficient) planningIssues.push(`Loaded fuel ${fuelPlan.fuelLoadedL.toFixed(1)} L is below required ramp fuel ${fuelPlan.requiredRampFuelL.toFixed(1)} L.`);
+    for (const point of cgTrack) {
+      if (point.label !== "TO" && !point.withinEnvelope) planningIssues.push(`${point.label} CG ${point.cgIn.toFixed(2)} in is outside ${point.forwardLimitIn.toFixed(2)}–${point.aftLimitIn.toFixed(2)} in.`);
+    }
+  }
+  const draftRequired = planningIssues.length > 0;
 
   async function exportOfficialPdf() {
     if (!wb || pdfBlockers.length) return;
@@ -696,11 +704,13 @@ export function C152ClientV3({
         performanceResults,
         performanceRows,
         fuelPlan,
+        draft: draftRequired,
       });
       downloadC152OfficialPerformanceSheetPdf(
         bytes,
         registration,
-        date
+        date,
+        draftRequired
       );
     } catch (error) {
       setPdfError(error instanceof Error ? error.message : "PDF export failed.");
@@ -780,6 +790,15 @@ export function C152ClientV3({
           </div>
         </div>
 
+        {planningIssues.length > 0 ? (
+          <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950" role="status">
+            <p className="font-semibold">Planning checks require attention</p>
+            <ul className="mt-1 list-disc space-y-1 pl-5">
+              {planningIssues.map(issue => <li key={issue}>{issue}</li>)}
+            </ul>
+            <p className="mt-2 text-xs">Correct the inputs for the normal PDF. Until then, only a draft marked NOT FOR FLIGHT can be exported.</p>
+          </div>
+        ) : null}
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <NumberField
             label="Pilot (kg)"
@@ -1215,7 +1234,7 @@ export function C152ClientV3({
             disabled={pdfBusy || pdfBlockers.length > 0}
             className="rounded-xl bg-orange-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-700 disabled:bg-zinc-300"
           >
-            {pdfBusy ? "Generating..." : "Export RVP.CFI.066.02"}
+            {pdfBusy ? "Generating..." : draftRequired ? "Export draft PDF · NOT FOR FLIGHT" : "Export RVP.CFI.066.02"}
           </button>
         </div>
         {pdfBlockers.length ? (
@@ -1224,6 +1243,15 @@ export function C152ClientV3({
             <ul className="ml-5 list-disc">
               {pdfBlockers.map((reason) => <li key={reason}>{reason}</li>)}
             </ul>
+          </div>
+        ) : null}
+        {draftRequired ? (
+          <div className="mt-3 rounded-xl border border-amber-300 bg-white p-3 text-sm text-amber-950" role="status">
+            <p className="font-semibold">Only a non-operational draft is available.</p>
+            <ul className="mt-1 list-disc space-y-1 pl-5">
+              {planningIssues.map(issue => <li key={issue}>{issue}</li>)}
+            </ul>
+            <p className="mt-2 text-xs">Both PDF pages will be marked DRAFT - NOT FOR FLIGHT. Correct the inputs to remove these marks.</p>
           </div>
         ) : null}
         {pdfError ? (

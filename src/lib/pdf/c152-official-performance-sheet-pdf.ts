@@ -64,6 +64,7 @@ export type BuildC152OfficialPerformanceSheetPdfInput = {
   performanceResults: PerformanceLegResult[];
   performanceRows: Array<C152PerformanceRow | null>;
   fuelPlan: FuelPlanningInput;
+  draft?: boolean;
 };
 
 function clearPendingExportTimer() {
@@ -460,13 +461,42 @@ export async function buildC152OfficialPerformanceSheetPdf(
   drawFuelRow(page2, font, "extra", fuel.extraMin, fuel.extraFuelL);
   drawFuelRow(page2, bold, "total-ramp", fuel.totalRampMin, fuel.totalRampFuelL);
 
+  if (input.draft) {
+    const warning = "DRAFT - NOT FOR FLIGHT";
+    for (const page of pages) {
+      const { width, height } = page.getSize();
+      const red = rgb(0.72, 0.06, 0.06);
+      const size = Math.min(24, (width - 32) / bold.widthOfTextAtSize(warning, 1));
+      page.drawText(warning, {
+        x: (width - bold.widthOfTextAtSize(warning, size)) / 2,
+        y: height / 2,
+        size,
+        font: bold,
+        color: red,
+        opacity: 0.4,
+      });
+      for (const y of [0, height - 23]) {
+        page.drawRectangle({ x: 0, y, width, height: 23, color: red });
+        const bannerSize = Math.min(12, (width - 16) / bold.widthOfTextAtSize(warning, 1));
+        page.drawText(warning, {
+          x: (width - bold.widthOfTextAtSize(warning, bannerSize)) / 2,
+          y: y + (23 - bannerSize) / 2,
+          size: bannerSize,
+          font: bold,
+          color: WHITE,
+        });
+      }
+    }
+  }
+
   return pdf.save();
 }
 
 export function downloadC152OfficialPerformanceSheetPdf(
   bytes: Uint8Array,
   registration: string,
-  date: string
+  date: string,
+  draft = false
 ) {
   const blob = new Blob([Uint8Array.from(bytes)], { type: "application/pdf" });
   const url = URL.createObjectURL(blob);
@@ -482,7 +512,7 @@ export function downloadC152OfficialPerformanceSheetPdf(
 
   const link = document.createElement("a");
   link.href = url;
-  link.download = `RVP.CFI.066.02_${registration}_${date || "flight"}.pdf`;
+  link.download = `RVP.CFI.066.02_${registration}_${date || "flight"}${draft ? "_DRAFT_NOT_FOR_FLIGHT" : ""}.pdf`;
   document.body.appendChild(link);
   link.click();
   link.remove();
