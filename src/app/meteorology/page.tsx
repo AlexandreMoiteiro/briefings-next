@@ -64,7 +64,8 @@ function ChartTimePicker({
 export default function MeteorologyPage(){
   const [data,setData]=useState<Data|null>(null),[error,setError]=useState(""),[loading,setLoading]=useState(true);
   const [fl,setFl]=useState("020"),[sigPath,setSigPath]=useState(""),[windPath,setWindPath]=useState("");
-  const [compare,setCompare]=useState(false);
+  const [view,setView]=useState("overview");
+  const compare=view==="compare";
   const [full,setFull]=useState<FullMode>(null);
   const [now,setNow]=useState(()=>Date.now());
   const [refreshKey,setRefreshKey]=useState(0);
@@ -152,15 +153,12 @@ export default function MeteorologyPage(){
     {loading?<p className="text-sm">Loading charts…</p>:!data?<p className="rounded-xl bg-white p-5 text-sm text-zinc-600">Charts could not be loaded. Please try Refresh charts.</p>:
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200">
-        <div className="flex items-center gap-5" role="group" aria-label="Chart view">
-          <button type="button" aria-pressed={!compare} onClick={()=>setCompare(false)}
-            className={"border-b-2 pb-2 text-sm transition " + (!compare?"border-zinc-900 font-semibold text-zinc-950":"border-transparent text-zinc-500 hover:text-zinc-900")}>SIGWX + Wind / Temp</button>
-          <button type="button" aria-pressed={compare} onClick={()=>setCompare(true)}
-            className={"border-b-2 pb-2 text-sm transition " + (compare?"border-zinc-900 font-semibold text-zinc-950":"border-transparent text-zinc-500 hover:text-zinc-900")}>Compare SIGWX</button>
+        <div className="flex flex-wrap gap-1 pb-2" role="group" aria-label="Chart view">
+          {Object.entries({overview:"Overview",sigwx:"SIGWX",wind:"Wind & temperature",compare:"Compare SIGWX"}).map(([id,label])=><button key={id} type="button" aria-pressed={view===id} onClick={()=>setView(id)} className={"rounded-lg px-3 py-2 text-sm font-medium "+(view===id?"bg-zinc-950 text-white":"text-zinc-700 hover:bg-zinc-100")}>{label}</button>)}
         </div>
         {compare&&<button type="button" onClick={()=>setFull("both")} disabled={ordered.length<2} className="pb-2 text-xs text-zinc-600 hover:underline disabled:opacity-40">Full screen</button>}
       </div>
-      {!compare?<div className="grid gap-4 lg:grid-cols-2">{panel("sigwx",sig)}{panel("wind",wind)}</div>:
+      {view==="wind"?panel("wind",wind):view==="sigwx"?panel("sigwx",sig):!compare?<div className="grid gap-4 lg:grid-cols-2">{panel("sigwx",sig)}{panel("wind",wind)}</div>:
       <div className="space-y-3">
         <p className="text-xs text-zinc-500">The two latest available SIGWX charts · earlier validity on the left, later validity on the right · automatically refreshed.</p>
         <div className="grid gap-3 sm:grid-cols-2">{ordered.map(c=><section key={c.path} className="min-w-0 rounded-2xl border border-zinc-200 bg-white p-3">

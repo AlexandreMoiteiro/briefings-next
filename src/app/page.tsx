@@ -1,101 +1,40 @@
 import Link from "next/link";
 import { navigationItems } from "@/lib/navigation";
 
-type NavItem = (typeof navigationItems)[number];
+const tools = [
+  ["Performance", "Check loading, centre of gravity and runway performance.", "M3 19h18M5 15l4-9h6l4 9M12 7v2m0 3v3"],
+  ["NavLog", "Build or load a route, then review headings, times and fuel.", "M6 17L11 7l7 6M3 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0M9 5h4v4H9zM16 12h5v5h-5z"],
+  ["Briefing", "Gather mission details, weather, NOTAMs and documents in one PDF.", "M5 2h10l4 4v16H5zM14 2v5h5M9 12h6m-6 4h6"],
+  ["NOTAM Map", "Portugal · Seven-day view", "M12 21s7-7 7-12a7 7 0 1 0-14 0c0 5 7 12 7 12zM12 6v4m0 3v.1"],
+  ["VFR Map", "Charts, fixes and navaids", "M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"],
+  ["Meteorology", "AEMET · SIGWX and winds aloft", "M6 16a5 5 0 1 1 1-10 6 6 0 0 1 11 3a4 4 0 0 1 0 8M3 20h10m-3-4h4"]
+];
 
-function ToolCard({ item, index, featured = false }: { item: NavItem; index?: number; featured?: boolean }) {
-  return (
-    <Link
-      href={item.href}
-      className={[
-        "group block h-full rounded-3xl border p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md",
-        featured
-          ? "min-h-52 border-sky-200 bg-gradient-to-br from-sky-50 via-white to-white sm:p-7 hover:border-sky-400"
-          : "border-zinc-200 bg-white hover:border-zinc-400",
-      ].join(" ")}
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            {typeof index === "number" ? (
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-950 text-xs font-semibold text-white">
-                {index}
-              </span>
-            ) : null}
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">
-              {item.eyebrow}
-            </p>
-          </div>
-          <h2 className={"mt-3 font-semibold tracking-tight text-zinc-950 " + (featured ? "text-2xl sm:text-3xl" : "text-xl")}>
-            {item.title}
-          </h2>
-        </div>
-        <span className="text-lg text-zinc-300 transition group-hover:translate-x-1 group-hover:text-zinc-950">
-          →
-        </span>
-      </div>
-      <p className="mt-3 text-sm leading-6 text-zinc-600">{item.description}</p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {item.details.map((detail) => (
-          <span
-            key={detail}
-            className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-600"
-          >
-            {detail}
-          </span>
-        ))}
-      </div>
-    </Link>
-  );
+function entry(i:number) {
+  const [name,copy,path] = tools[i];
+  return <Link key={name} href={navigationItems[i].href} className="desk-link">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinejoin="round" strokeLinecap="round" aria-hidden><path d={path}/></svg>
+    {i<3 && <small>0{i+1}</small>}
+    <div><h3>{name}</h3><p>{copy}</p></div><span aria-hidden>→</span>
+  </Link>
 }
 
-export default function HomePage() {
-  const flightTools = navigationItems.filter((item) => item.group === "workflow");
-  const mapTools = navigationItems.filter((item) => item.group === "utility" && item.href !== "/meteorology");
-  const meteorology = navigationItems.find((item) => item.href === "/meteorology");
-
-  return (
-    <div className="space-y-10">
-      <header className="border-b border-zinc-200 pb-7">
-        <p className="text-sm font-semibold text-zinc-500">Flight preparation</p>
-        <h1 className="mt-2 text-4xl font-semibold tracking-tight text-zinc-950 md:text-6xl">
-          Briefings
-        </h1>
-        <p className="mt-4 max-w-2xl text-base leading-7 text-zinc-600 sm:text-lg">
-          Briefing, navigation, aircraft performance and map tools.
-        </p>
-      </header>
-
-      <section>
-        <div className="mb-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-400">
-            Flight workflow
-          </p>
-        </div>
-        <div className="grid gap-4 lg:grid-cols-3">
-          {flightTools.map((item, index) => (
-            <ToolCard key={item.href} item={item} index={index + 1} />
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <div className="mb-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-400">
-            Maps &amp; tools
-          </p>
-        </div>
-        <div className="grid gap-4 md:grid-cols-2">
-          {mapTools.map((item) => (
-            <ToolCard key={item.href} item={item} />
-          ))}
-          {meteorology ? (
-            <div className="md:col-span-2">
-              <ToolCard item={meteorology} featured />
-            </div>
-          ) : null}
-        </div>
-      </section>
-    </div>
-  );
+export default function HomePage(){
+ return <div className="desk">
+   <header>
+    <div><small>Briefings</small><h1>Flight preparation</h1></div>
+    <svg viewBox="0 0 560 176" aria-hidden="true">
+     <g fill="none" stroke="#487287">
+      {[40,68,96,124,152,180].map(r=><circle key={r} cx="369" cy="96" r={r}/>)}
+      {Array.from({length:72},(_,i)=><path key={i} transform={`rotate(${i*5} 369 96)`} d={i%6?"M369 -26v5":"M369 -26v14"}/>)}
+      <path d="M369 0v176M140 96h420M245 172L488 20" strokeDasharray="4 5"/>
+     </g>
+     <path d="M12 175L180 78L290 129L518 -8" fill="none" stroke="#67dfcf" strokeWidth="2"/>
+     <g fill="#102f43" stroke="#67dfcf" strokeWidth="3"><circle cx="180" cy="78" r="6"/><circle cx="290" cy="129" r="6"/></g>
+     <path transform="translate(395 66) rotate(59)" fill="white" d="M0 -26Q4 -25 4 -11L4 -5L26 9V14L4 7L3 20L10 25V28L0 26L-10 28V25L-3 20L-4 7L-26 14V9L-4 -5L-4 -11Q-4 -25 0 -26"/>
+    </svg>
+   </header>
+   <section><h2>Plan a flight</h2><div>{[0,1,2].map(entry)}</div></section>
+   <section><h2>Weather &amp; maps</h2><div>{[5,3,4].map(entry)}</div></section>
+ </div>
 }

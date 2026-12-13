@@ -193,7 +193,7 @@ export function NotamMapWorkspace() {
     <div className="space-y-5">
       <header className="border-b border-zinc-200 pb-5">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-400">
-          Utility · Portugal
+          Portugal · NOTAMs
         </p>
         <div className="mt-2 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -201,7 +201,7 @@ export function NotamMapWorkspace() {
               NOTAM Map
             </h1>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-zinc-600 sm:text-base">
-              Portuguese and Portuguese-FIR NOTAMs plotted by day, with areas and categories shown visually.
+              Select a day to see affected areas in Portuguese airspace.
             </p>
           </div>
 
@@ -219,28 +219,28 @@ export function NotamMapWorkspace() {
         aria-label="NOTAM day"
         className="overflow-x-auto rounded-2xl border border-zinc-200 bg-white p-1.5 shadow-sm"
       >
-        <div className="grid min-w-[700px] grid-cols-7 gap-1">
+        <div className="grid grid-cols-7 sm:gap-1">
           {dayOptions.map((day) => {
             const active = day.key === selectedDayKey;
 
             return (
               <button
-                key={day.key}
+                key={day.key} aria-pressed={active}
                 type="button"
                 onClick={() => setSelectedDayKey(day.key)}
                 className={[
-                  "rounded-xl px-3 py-2.5 text-center transition",
+                  "rounded-lg px-0 sm:px-3 py-2.5 text-center transition",
                   active
                     ? "bg-zinc-950 text-white shadow-sm"
                     : "text-zinc-700 hover:bg-zinc-100",
                 ].join(" ")}
               >
-                <span className="block text-sm font-semibold">{day.label}</span>
+                <span className="block text-xs sm:text-sm font-semibold"><span className="sm:hidden">{day.label==="Tomorrow"?"Tmr":day.label}</span><span className="hidden sm:inline">{day.label}</span></span>
                 <span
                   className={
                     active
-                      ? "mt-0.5 block text-[11px] text-sky-300"
-                      : "mt-0.5 block text-[11px] text-zinc-500"
+                      ? "mt-0.5 block text-[10px] sm:text-xs text-sky-300"
+                      : "mt-0.5 block text-[10px] sm:text-xs text-zinc-500"
                   }
                 >
                   {day.dateLabel}

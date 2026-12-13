@@ -520,7 +520,7 @@ export function BriefingBuilderClient() {
   return (
     <div className="space-y-8">
       <section className="border-b border-zinc-200 pb-8">
-        <p className="mb-3 text-sm font-medium text-zinc-500">Final PDF</p>
+        <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-teal-800">Flight preparation / 03 of 03</p>
 
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -528,8 +528,8 @@ export function BriefingBuilderClient() {
               Briefing Builder
             </h1>
 
-            <p className="mt-4 max-w-3xl text-lg leading-8 text-zinc-600">
-              Build a pre-flight briefing package following the Sevenair briefing structure, as specified in the Procedures Manual, RVP.PR.02.09 — PRE-FLIGHT BRIEFING PACKAGE.
+            <p className="mt-2 max-w-3xl text-base leading-6 text-zinc-600">
+              Review each section and export the Sevenair briefing package (RVP.PR.02.09).
             </p>
           </div>
 
@@ -539,7 +539,7 @@ export function BriefingBuilderClient() {
               {completedSteps}/6
             </div>
             <div className="mt-1 text-sm text-zinc-500">
-              {files.length} ficheiro{files.length === 1 ? "" : "s"}
+              {files.length} file{files.length === 1 ? "" : "s"}
             </div>
           </div>
         </div>
@@ -561,8 +561,9 @@ export function BriefingBuilderClient() {
         </div>
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-[280px_1fr]">
-        <aside className="h-fit rounded-2xl border border-zinc-200 bg-white p-3">
+      <section className="grid gap-6 lg:grid-cols-[256px_minmax(0,1fr)]">
+        <label className="grid gap-2 text-sm font-semibold lg:hidden">Briefing section<select className="rounded-lg border border-zinc-200 bg-white p-3" value={activeStepId} onChange={e=>{const step=briefingSteps.find(s=>s.id===e.target.value);if(step)setActiveStepId(step.id)}}>{briefingSteps.map((s,i)=><option key={s.id} value={s.id}>{i+1}. {s.title}</option>)}</select></label>
+        <aside className="hidden lg:block lg:sticky lg:top-24 h-fit rounded-2xl border border-zinc-200 bg-white p-3">
           <div className="px-3 py-2">
             <h2 className="text-sm font-semibold text-zinc-950">
               Briefing steps

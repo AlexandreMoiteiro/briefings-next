@@ -134,14 +134,14 @@ export function AviationMapClient() {
           Portugal
         </p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-zinc-950 sm:text-4xl">
-          Aviation Map
+          VFR Map
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-600 sm:text-base">
           Search aviation points and choose the chart and layers you want to see.
         </p>
       </header>
 
-      <section className="grid gap-5 xl:grid-cols-[360px_minmax(0,1fr)]">
+      <section className="grid gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
         <aside className="space-y-4">
           <section className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
             <label className="block">
@@ -218,7 +218,7 @@ export function AviationMapClient() {
             ) : null}
           </section>
 
-          <section className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
+          <details className="rounded-xl border border-zinc-200 bg-white p-3"><summary className="cursor-pointer text-sm font-semibold">Chart &amp; layers</summary><section className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">
               Map
             </p>
@@ -307,7 +307,7 @@ export function AviationMapClient() {
                 );
               })}
             </div>
-          </section>
+          </section></details>
 
           {selectedPoint ? (
             <section className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
@@ -336,7 +336,7 @@ export function AviationMapClient() {
           ) : null}
         </aside>
 
-        <main className="min-w-0">
+        <div className="min-w-0">
           <div className="sticky top-28">
             <AviationMapLeaflet
               points={data.points}
@@ -346,7 +346,7 @@ export function AviationMapClient() {
               mapSourceMode={mapSourceMode}
             />
           </div>
-        </main>
+        </div>
       </section>
     </div>
   );
