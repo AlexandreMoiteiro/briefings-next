@@ -20,7 +20,7 @@ export function AppShell({ children }: AppShellProps) {
   return (
     <div className="flight-shell flex min-h-dvh flex-col bg-zinc-50 text-zinc-950">
       <header className="sticky top-0 z-50 border-b border-zinc-200/80 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
+        <div className="mx-auto flex w-full max-w-[1480px] items-center justify-between px-4 py-3 sm:px-6">
           <Link href="/" className="flex items-center gap-3" aria-label="Briefings home">
             <BrandLogo />
           </Link>
@@ -31,7 +31,7 @@ export function AppShell({ children }: AppShellProps) {
         </div>
       </header>
 
-      <main data-tool={pathname} className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-6">
+      <main data-tool={pathname} className="mx-auto w-full max-w-[1480px] flex-1 px-4 py-4 sm:px-7 sm:py-5">
         {children}
       </main>
 
@@ -39,7 +39,7 @@ export function AppShell({ children }: AppShellProps) {
       <NotamMapAnnouncement />
 
       <footer className="mt-auto border-t border-zinc-200 bg-white">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-5 text-sm text-zinc-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="mx-auto flex w-full max-w-[1480px] flex-col gap-3 px-4 py-5 text-sm text-zinc-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="flex items-center gap-3">
             <p className="font-medium text-zinc-600">Briefings</p>
             <span aria-hidden="true" className="text-zinc-300">·</span>

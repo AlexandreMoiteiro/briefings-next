@@ -92,6 +92,9 @@ export function NavlogClientStable() {
     // Pilot name is an optional browser preference, read after hydration.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setPilotName(window.localStorage.getItem(PILOT_STORAGE_KEY) ?? "");
+    const requested=new URLSearchParams(location.search).get("model");
+    const match=AIRCRAFT_CHOICES.find(a=>a.name===requested);
+    if(match){setAircraft(match.value);setStarted(true);setShowPicker(false);return}
     try {
       const previous = JSON.parse(window.sessionStorage.getItem(NAVLOG_SESSION_SELECTION_KEY) ?? "null") as { aircraft?: Aircraft } | null;
       if (previous?.aircraft && AIRCRAFT_CHOICES.some((choice) => choice.value === previous.aircraft)) {
@@ -186,9 +189,9 @@ export function NavlogClientStable() {
 
       {started ? (
         <div className={showPicker ? "hidden" : "space-y-5"}>
-          <PreparationPageHeader step={2} title="NavLog" description={PAGE_DESCRIPTION} />
+          
 
-          <SelectedAircraftCard
+          <SelectedAircraftCard tool="NavLog"
             name={selected.name}
             registrations={selected.registrations}
             imageSrc={selected.imageSrc}

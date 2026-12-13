@@ -518,127 +518,37 @@ export function BriefingBuilderClient() {
 
 
   return (
-    <div className="space-y-8">
-      <section className="border-b border-zinc-200 pb-8">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-teal-800">Flight preparation / 03 of 03</p>
-
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h1 className="text-4xl font-semibold tracking-tight text-zinc-950 md:text-5xl">
-              Briefing Builder
-            </h1>
-
-            <p className="mt-2 max-w-3xl text-base leading-6 text-zinc-600">
-              Review each section and export the Sevenair briefing package (RVP.PR.02.09).
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-zinc-200 bg-white px-5 py-4">
-            <div className="text-sm text-zinc-500">Completed content</div>
-            <div className="mt-1 text-2xl font-semibold tracking-tight text-zinc-950">
-              {completedSteps}/6
-            </div>
-            <div className="mt-1 text-sm text-zinc-500">
-              {files.length} file{files.length === 1 ? "" : "s"}
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-8">
-          <div className="mb-2 flex items-center justify-between text-xs font-medium text-zinc-500">
-            <span>
-              Step {activeStepIndex + 1} of {briefingSteps.length}
-            </span>
-            <span>{activeStep.title}</span>
-          </div>
-
-          <div className="h-2 overflow-hidden rounded-full bg-zinc-200">
-            <div
-              className="h-full rounded-full bg-zinc-950 transition-all"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
-        </div>
-      </section>
-
-      <section className="grid gap-6 lg:grid-cols-[256px_minmax(0,1fr)]">
+    <div className="binder">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-semibold">Briefing</h1>
+        <div className="text-sm">{completedSteps}/6 sections started · {files.length} uploaded file{files.length===1?"":"s"}</div>
+      </header>
+      <section className="grid items-start gap-5 lg:grid-cols-[245px_minmax(0,1fr)]">
         <label className="grid gap-2 text-sm font-semibold lg:hidden">Briefing section<select className="rounded-lg border border-zinc-200 bg-white p-3" value={activeStepId} onChange={e=>{const step=briefingSteps.find(s=>s.id===e.target.value);if(step)setActiveStepId(step.id)}}>{briefingSteps.map((s,i)=><option key={s.id} value={s.id}>{i+1}. {s.title}</option>)}</select></label>
-        <aside className="hidden lg:block lg:sticky lg:top-24 h-fit rounded-2xl border border-zinc-200 bg-white p-3">
-          <div className="px-3 py-2">
-            <h2 className="text-sm font-semibold text-zinc-950">
-              Briefing steps
-            </h2>
-            <p className="mt-1 text-xs leading-5 text-zinc-500">
-              Keep the logical order that will be used in the final PDF.
-            </p>
-          </div>
-
-          <div className="mt-2 space-y-1">
-            {briefingSteps.map((step, index) => {
-              const isActive = activeStepId === step.id;
-
-              return (
-                <button
-                  key={step.id}
-                  type="button"
-                  onClick={() => setActiveStepId(step.id)}
-                  className={[
-                    "flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition",
-                    isActive
-                      ? "bg-zinc-950 text-white"
-                      : "text-zinc-700 hover:bg-zinc-100",
-                  ].join(" ")}
-                >
-                  <span
-                    className={[
-                      "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-                      isActive
-                        ? "bg-white text-zinc-950"
-                        : "bg-zinc-100 text-zinc-500",
-                    ].join(" ")}
-                  >
-                    {index + 1}
-                  </span>
-
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">
-                      {step.shortTitle}
-                    </span>
-                    <span
-                      className={[
-                        "block text-xs",
-                        isActive ? "text-zinc-300" : "text-zinc-400",
-                      ].join(" ")}
-                    >
-                      {step.description}
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+        <aside className="hidden lg:block">
+          <h2>PDF contents</h2>
+          {briefingSteps.map((step,index)=>{
+            const count = step.id==="routes" ? routes.filter(r=>r.navlog||r.vfrMap).length : files.filter(f=>f.sectionId===step.id).length;
+            return <button type="button" key={step.id} aria-current={step.id===activeStepId?"step":undefined} onClick={()=>{setActiveStepId(step.id);window.scrollTo({top:0})}}>
+              <span>{String(index+1).padStart(2,"0")}</span>{step.shortTitle}
+              {count>0 && <b>{count}</b>}
+            </button>
+          })}
+          <p>Sevenair · RVP.PR.02.09</p>
         </aside>
-
-        <main className="space-y-6">
-          <section className="rounded-2xl border border-zinc-200 bg-white p-6">
-            <p className="text-sm font-medium text-zinc-500">
-              {activeStep.shortTitle}
-            </p>
-            <h2 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-950">
-              {activeStep.title}
-            </h2>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-zinc-600">
-              {activeStep.description}
-            </p>
-          </section>
-
+        <main className="min-w-0 space-y-4">
+          <header className="pb-2">
+           <div className="mb-3 h-1 bg-zinc-200"><div className="h-full bg-blue-700" style={{width:progressPercent+"%"}}/></div>
+           <h2 className="text-xl font-semibold">{activeStep.title}</h2>
+           <p className="mt-1 text-sm text-zinc-600">{activeStep.description}</p>
+          </header>
           {activeStepId === "mission" ? (
             <section className="rounded-2xl border border-zinc-200 bg-white p-6">
               <h3 className="text-lg font-semibold tracking-tight text-zinc-950">
                 Mission details
               </h3>
 
-              <div className="mt-5 grid gap-4 md:grid-cols-2">
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <label className="space-y-1.5">
                   <span className="text-sm font-medium text-zinc-700">
                     Pilot
@@ -714,6 +624,8 @@ export function BriefingBuilderClient() {
                   </select>
                 </label>
 
+            </div><h4 className="mt-6 border-t border-zinc-200 pt-4 font-semibold">Flight schedule</h4>
+            <div className="mt-4 grid gap-4 md:grid-cols-3">
                 <label className="space-y-1.5">
                   <span className="text-sm font-medium text-zinc-700">
                     Mission number
@@ -742,7 +654,7 @@ export function BriefingBuilderClient() {
                   />
                 </label>
 
-                <label className="space-y-1.5 md:col-span-2">
+                <label className="space-y-1.5 ">
                   <span className="text-sm font-medium text-zinc-700">
                     Time UTC
                   </span>
@@ -775,7 +687,7 @@ export function BriefingBuilderClient() {
                           {target.shortLabel}
                         </h3>
                         <p className="mt-1 text-sm text-zinc-500">
-                          {bucketFiles.length} ficheiro
+                          {bucketFiles.length} file
                           {bucketFiles.length === 1 ? "" : "s"}
                         </p>
                       </div>
@@ -791,14 +703,13 @@ export function BriefingBuilderClient() {
                       ) : null}
                     </div>
 
-                    <label className="mt-4 flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-300 bg-zinc-50 px-6 py-8 text-center transition hover:border-zinc-400 hover:bg-zinc-100">
-                      <span className="text-sm font-semibold text-zinc-950">
-                        Add to {target.shortLabel}
-                      </span>
-                      <span className="mt-1 text-sm text-zinc-500">
-                        PDF, PNG, JPG, JPEG ou GIF
-                      </span>
-
+                <label className="drop-area" onDragOver={event=>{event.preventDefault();event.currentTarget.dataset.over="yes"}} onDragLeave={event=>{delete event.currentTarget.dataset.over}} onDrop={event=>{
+                   event.preventDefault();delete event.currentTarget.dataset.over;
+                   const incoming=event.dataTransfer.files;
+                   if(Array.from(incoming).some(file=>!/[.](pdf|png|jpe?g|gif)$/i.test(file.name))){window.alert("Choose PDF, PNG, JPEG or GIF files.");return}
+                   addFiles(target,incoming);
+                }}>
+                  <strong>Drop files here or browse</strong><span>PDF, PNG, JPEG or GIF · {target.shortLabel}</span>
                       <input
                         type="file"
                         multiple

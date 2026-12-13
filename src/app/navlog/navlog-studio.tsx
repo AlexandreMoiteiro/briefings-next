@@ -887,9 +887,11 @@ export function NavlogStudio({ aircraftType, onOpenAccount }: { aircraftType: Na
   const globalWindHelp =
     "Uses the Route wind for the leg leaving this waypoint. Turn it off only when that leg needs a different forecast wind.";
 
+  const [entry,setEntry] = useState("Points");
+  function jump(id:string){document.getElementById(id)?.scrollIntoView({block:"start"});}
   return (
-    <div className="navlog-studio space-y-5">
-      <section className="rounded-2xl border border-zinc-200 bg-white shadow-sm">
+    <div className="navlog-studio space-y-4" id="route-setup">
+      <section className="route-settings rounded-lg border border-zinc-200 bg-white">
         <div className="grid gap-px overflow-hidden rounded-t-2xl bg-zinc-200 sm:grid-cols-2 lg:grid-cols-6">
           <div className="bg-white p-3 lg:col-span-1">
             <FieldLabel>Registration</FieldLabel>
@@ -1120,99 +1122,31 @@ export function NavlogStudio({ aircraftType, onOpenAccount }: { aircraftType: Na
           </div>
         </details>
       </section>
-
-      <section className="overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm">
-        <div className="border-b border-zinc-200 p-4 sm:p-5">
-          <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-400">Route studio</p>
-              <h2 className="mt-1 text-xl font-semibold tracking-tight text-zinc-950">Build your route</h2>
-            </div>
-            <div className="grid grid-cols-3 gap-px overflow-hidden rounded-xl bg-zinc-200 text-center text-xs">
-              <div className="bg-zinc-50 px-3 py-2"><span className="block text-zinc-400">WP</span><strong>{routeWaypoints.length}</strong></div>
-              <div className="bg-zinc-50 px-3 py-2"><span className="block text-zinc-400">NM to destination</span><strong>{routeTimes.plannedDistanceNm.toFixed(1)}</strong></div>
-              <div className="bg-zinc-50 px-3 py-2"><span className="block text-zinc-400">Destination EFOB</span><strong>{hasCalculatedRoute ? formatFuelDisplay(routeTimes.destinationEfobL) : "—"}</strong></div>
-            </div>
+      <section className="plotter">
+        <aside>
+          <div className="entry-tabs" role="group" aria-label="Build route">
+            {["Points","Saved routes","Paste"].map(item=><button type="button" key={item} aria-pressed={entry===item} onClick={()=>setEntry(item)}>{item}</button>)}
           </div>
-
-          <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="NavLog time breakdown">
-            <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-600">Flight time</p>
-              <p className="mt-2 text-2xl font-semibold tabular-nums text-zinc-950">{hasCalculatedRoute ? formatDuration(flightTimeSec) : "—"}</p>
-              <p className="mt-1 text-xs leading-5 text-zinc-600">Airborne time to your planned destination. No taxi or alternate.</p>
-            </div>
-            <div className="rounded-xl border-2 border-sky-400 bg-sky-50 p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-sky-800">Block time · Flight Logger</p>
-              <p className="mt-2 text-2xl font-semibold tabular-nums text-sky-950">{hasCalculatedRoute ? formatDuration(blockTimeSec) : "—"}</p>
-              <p className="mt-1 text-xs leading-5 text-sky-800">Flight to destination + {setup.taxiMin} min ground/taxi allowance. This is the planned block time to log.</p>
-            </div>
-            <div className="relative rounded-xl border border-violet-200 bg-violet-50 p-4">
-              <p className="pr-7 text-xs font-semibold uppercase tracking-wide text-violet-800">Block + alternate</p>
-              <p className="mt-2 text-2xl font-semibold tabular-nums text-violet-950">{hasCalculatedRoute && routeTimes.hasAlternate ? formatDuration(blockPlusAlternateSec) : "—"}</p>
-              <p className="mt-1 text-xs leading-5 text-violet-800">{routeTimes.hasAlternate
-                ? `Contingency only: block + ${formatDuration(alternateTimeSec)} to alternate. Not your planned Flight Logger block time.`
-                : "Use Start alternate on your planned destination in Review → Waypoints, after adding the alternate as the next waypoint. It keeps diversion time separate from your normal Block time."}</p>
-              <details className="group">
-                <summary aria-label="How to use Start alternate" className="absolute right-4 top-4 flex size-6 cursor-pointer list-none items-center justify-center rounded-full border border-violet-300 bg-white text-xs font-bold text-violet-800 outline-none transition hover:border-violet-500 hover:bg-violet-100 focus-visible:ring-2 focus-visible:ring-violet-500 [&::-webkit-details-marker]:hidden">?</summary>
-                <div className="mt-3 rounded-lg border border-violet-200 bg-white p-3 text-left text-xs leading-5 text-violet-950">
-                  <p className="font-bold">How to use Start alternate</p>
-                  <ol className="mt-2 list-decimal space-y-1 pl-4">
-                    <li>Build your route to the planned destination.</li>
-                    <li>Add the diversion waypoints and alternate aerodrome <strong>after</strong> the destination.</li>
-                    <li>In <strong>Review → Waypoints</strong>, click <strong>Start alternate</strong> on the destination row, not on the alternate aerodrome.</li>
-                  </ol>
-                  <p className="mt-2">Flight time and Block time stop at your destination. Block + alternate includes the diversion separately and is <strong>not</strong> your planned Flight Logger block time.</p>
+          <div hidden={entry!=="Points"}>
+                <div className="mt-1">
+                  {dataError ? <p className="pb-2 text-sm text-red-700">{dataError}</p> : null}
+                  <NavlogPointPicker points={navlogData?.points ?? emptyNavlogData.points} onAdd={addPoint}
+                    onLocate={(point) => setMapSearchQuery(point.code)} disabled={!navlogData} />
+                  <p className="mt-2 text-[11px] text-zinc-500">Use <strong>Map</strong> to locate a result without interrupting your typing, or <strong>+ Add</strong> to include it in the route.</p>
                 </div>
-              </details>
-            </div>
-          </div>
-
-          {accountUser ? <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3">
-            <div>
-              <p className="text-sm font-semibold text-zinc-900">Save routes to your own profile</p>
-              <p className="mt-0.5 text-xs text-zinc-600">Keep your flight plans private and reopen them on any device.</p>
-            </div>
-              <button type="button" onClick={() => setShowSaveRouteForm((value) => !value)} aria-expanded={showSaveRouteForm}
-                className="rounded-lg bg-zinc-950 px-4 py-2.5 text-sm font-semibold text-white">
-                {showSaveRouteForm ? "Close saving" : "Save my route"}
-              </button>
-          </div> : null}
-
-          {accountUser && showSaveRouteForm ? (
-            <div className="mt-3 flex flex-wrap items-end gap-3 rounded-xl border border-zinc-200 bg-white p-3">
-              <label className="min-w-48 flex-1 text-xs font-medium text-zinc-600">Route name
-                <input value={routeSaveName} onChange={(event) => setRouteSaveName(event.target.value)} maxLength={100} placeholder="Give this route a name" className="mt-1 h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm" />
-              </label>
-              <button type="button" onClick={createSavedRoute} disabled={routeSaveBusy || routeWaypoints.length < 2 || routeWaypoints.length > 120} className="rounded-lg bg-zinc-950 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40">Save new</button>
-              {selectedPersonalRoute ? (
-                <>
-                  <button type="button" onClick={updateSavedRoute} disabled={routeSaveBusy || routeWaypoints.length < 2 || routeWaypoints.length > 120} className="rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm font-medium text-zinc-800 disabled:opacity-40">Update</button>
-                  <button type="button" onClick={deleteSavedRoute} disabled={routeSaveBusy} className="px-2 py-2.5 text-sm text-red-700 disabled:opacity-40">Delete</button>
-                </>
-              ) : null}
-            </div>
-          ) : null}
-          {routeSaveStatus ? <p role="status" className="mt-2 text-xs text-zinc-700">{routeSaveStatus}</p> : null}
-
-          <div className="mt-6 space-y-3">
-            <div className="flex items-start gap-3">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-zinc-950 text-sm font-semibold text-white">1</span>
-              <div>
-                <h3 className="text-base font-semibold text-zinc-950">Choose an existing route</h3>
-                <p className="mt-0.5 text-sm leading-6 text-zinc-600">Start with a default route, or reopen a route you saved privately.</p>
-              </div>
-            </div>
-              <div className="grid gap-2 sm:grid-cols-2" aria-label="Route collections">
+</div>
+          <div hidden={entry!=="Saved routes"} className="space-y-3">
+              <div className="grid gap-2 grid-cols-2" aria-label="Route collections">
                   {([
                     ["featured", "Default routes", verifiedRouteCount, "Selected by the site owner"],
                     ["personal", "My saved routes", personalRoutes.length, "Private to your account"],
                   ] as const).map(([scope, label, count, description]) => (
                     <button key={scope} type="button" onClick={() => { setRouteLibraryScope(scope); setRouteSearch(""); }} aria-pressed={routeLibraryScope === scope}
-                      className={`rounded-2xl border-2 px-4 py-4 text-left shadow-sm transition-all hover:-translate-y-0.5 ${scope === "featured"
+                      className={`rounded-2xl border-2 px-2 py-2 text-left shadow-sm transition-all hover:-translate-y-0.5 ${scope === "featured"
                         ? routeLibraryScope === scope ? "border-sky-600 bg-sky-50 ring-2 ring-sky-100" : "border-sky-200 bg-sky-50/70 hover:border-sky-400"
                         : routeLibraryScope === scope ? "border-violet-600 bg-violet-50 ring-2 ring-violet-100" : "border-violet-200 bg-violet-50/70 hover:border-violet-400"}`}>
                       <span className="block text-sm font-semibold text-zinc-950">{label} <span className="font-normal tabular-nums text-zinc-500">({count})</span></span>
-                      <span className="mt-1.5 block text-xs leading-5 text-zinc-600">{description}</span>
+                      <span className="mt-1 block text-xs leading-5 text-zinc-600">{description}</span>
                     </button>
                   ))}
               </div>
@@ -1280,32 +1214,8 @@ export function NavlogStudio({ aircraftType, onOpenAccount }: { aircraftType: Na
                 ))}
               </div>
             </div>
-
-            <div className="mt-7 grid gap-4 lg:grid-cols-2">
-              <section className="rounded-xl border border-zinc-200 bg-white p-4">
-                <div className="flex items-start gap-3">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-zinc-300 text-sm font-semibold text-zinc-800">2</span>
-                  <div>
-                    <h3 className="text-base font-semibold text-zinc-950">Find and add navigation points</h3>
-                    <p className="mt-0.5 text-sm leading-6 text-zinc-600">Build your own route one point at a time. Search an aerodrome, VOR or waypoint by name or ICAO code.</p>
-                  </div>
-                </div>
-                <div className="mt-4">
-                  {dataError ? <p className="pb-2 text-sm text-red-700">{dataError}</p> : null}
-                  <NavlogPointPicker points={navlogData?.points ?? emptyNavlogData.points} onAdd={addPoint}
-                    onLocate={(point) => setMapSearchQuery(point.code)} disabled={!navlogData} />
-                  <p className="mt-2 text-[11px] text-zinc-500">Use <strong>Map</strong> to locate a result without interrupting your typing, or <strong>+ Add</strong> to include it in the route.</p>
-                </div>
-              </section>
-
-              <section className="rounded-xl border border-zinc-200 bg-white p-4">
-                <div className="flex items-start gap-3">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-zinc-300 text-sm font-semibold text-zinc-800">3</span>
-                  <div>
-                    <h3 className="text-base font-semibold text-zinc-950">Enter a complete route</h3>
+          <div hidden={entry!=="Paste"}>
                     <p className="mt-0.5 text-sm leading-6 text-zinc-600">Already know the route? Paste the waypoints in order, as in Item 15 of a flight plan.</p>
-                  </div>
-                </div>
                 <label htmlFor="navlog-route-text" className="sr-only">Route waypoints</label>
                 <textarea id="navlog-route-text" value={routeText} onChange={(event) => setRouteText(event.target.value)} placeholder="LPSO NSA MAGUM PORCA…"
                   className="mt-4 min-h-24 w-full resize-y rounded-lg border border-zinc-300 bg-white px-3 py-3 text-sm leading-6 outline-none focus:border-zinc-950" />
@@ -1318,10 +1228,42 @@ export function NavlogStudio({ aircraftType, onOpenAccount }: { aircraftType: Na
                     {routeWarnings.map((warning) => <p key={warning} className="text-xs text-zinc-700">{warning}</p>)}
                   </div>
                 ) : null}
-              </section>
+</div>
+          <div className="mt-4 border-t border-zinc-200 pt-3">
+            <div className="grid grid-cols-3 gap-px overflow-hidden rounded-xl bg-zinc-200 text-center text-xs">
+              <div className="bg-zinc-50 px-1 py-2"><span className="block text-zinc-400">WP</span><strong>{routeWaypoints.length}</strong></div>
+              <div className="bg-zinc-50 px-1 py-2"><span className="block text-zinc-400">Dist. (NM)</span><strong>{routeTimes.plannedDistanceNm.toFixed(1)}</strong></div>
+              <div className="bg-zinc-50 px-1 py-2"><span className="block text-zinc-400">Dest. EFOB</span><strong>{hasCalculatedRoute ? formatFuelDisplay(routeTimes.destinationEfobL) : "—"}</strong></div>
             </div>
-        </div>
+          <button type="button" onClick={()=>jump("route-review")} className="mt-3 w-full rounded-md bg-zinc-950 p-3 text-sm font-semibold text-white">Review waypoints &amp; NavLog ↓</button></div>
+          {accountUser ? <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3">
+            <div>
+              <p className="text-sm font-semibold text-zinc-900">Save routes to your own profile</p>
+              <p className="mt-0.5 text-xs text-zinc-600">Keep your flight plans private and reopen them on any device.</p>
+            </div>
+              <button type="button" onClick={() => setShowSaveRouteForm((value) => !value)} aria-expanded={showSaveRouteForm}
+                className="rounded-lg bg-zinc-950 px-4 py-2.5 text-sm font-semibold text-white">
+                {showSaveRouteForm ? "Close saving" : "Save my route"}
+              </button>
+          </div> : null}
 
+          {accountUser && showSaveRouteForm ? (
+            <div className="mt-3 flex flex-wrap items-end gap-3 rounded-xl border border-zinc-200 bg-white p-3">
+              <label className="min-w-48 flex-1 text-xs font-medium text-zinc-600">Route name
+                <input value={routeSaveName} onChange={(event) => setRouteSaveName(event.target.value)} maxLength={100} placeholder="Give this route a name" className="mt-1 h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm" />
+              </label>
+              <button type="button" onClick={createSavedRoute} disabled={routeSaveBusy || routeWaypoints.length < 2 || routeWaypoints.length > 120} className="rounded-lg bg-zinc-950 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40">Save new</button>
+              {selectedPersonalRoute ? (
+                <>
+                  <button type="button" onClick={updateSavedRoute} disabled={routeSaveBusy || routeWaypoints.length < 2 || routeWaypoints.length > 120} className="rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm font-medium text-zinc-800 disabled:opacity-40">Update</button>
+                  <button type="button" onClick={deleteSavedRoute} disabled={routeSaveBusy} className="px-2 py-2.5 text-sm text-red-700 disabled:opacity-40">Delete</button>
+                </>
+              ) : null}
+            </div>
+          ) : null}
+          {routeSaveStatus ? <p role="status" className="mt-2 text-xs text-zinc-700">{routeSaveStatus}</p> : null}
+</aside>
+          <div className="min-w-0">
         <div className="flex flex-col gap-3 border-b border-zinc-200 bg-zinc-50 px-4 py-3 md:flex-row md:items-center md:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex flex-col gap-1">
@@ -1402,13 +1344,45 @@ export function NavlogStudio({ aircraftType, onOpenAccount }: { aircraftType: Na
             </div>
           )}
         </div>
-      </section>
-
-      <section className="overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm">
+</div></section>
+        <section id="route-review" className="rounded-lg border border-zinc-200 bg-white">
+          <div className="flex items-center justify-between px-4 pt-4"><h2 className="text-xl font-semibold">Flight summary</h2><button type="button" className="text-sm font-semibold" onClick={()=>jump("route-setup")}>↑ Edit route</button></div>
+          <div className="px-4 pb-4">
+          <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label="NavLog time breakdown">
+            <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-600">Flight time</p>
+              <p className="mt-2 text-2xl font-semibold tabular-nums text-zinc-950">{hasCalculatedRoute ? formatDuration(flightTimeSec) : "—"}</p>
+              <p className="mt-1 text-xs leading-5 text-zinc-600">Airborne time to your planned destination. No taxi or alternate.</p>
+            </div>
+            <div className="rounded-xl border-2 border-sky-400 bg-sky-50 p-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-sky-800">Block time · Flight Logger</p>
+              <p className="mt-2 text-2xl font-semibold tabular-nums text-sky-950">{hasCalculatedRoute ? formatDuration(blockTimeSec) : "—"}</p>
+              <p className="mt-1 text-xs leading-5 text-sky-800">Flight to destination + {setup.taxiMin} min ground/taxi allowance. This is the planned block time to log.</p>
+            </div>
+            <div className="relative rounded-xl border border-violet-200 bg-violet-50 p-4">
+              <p className="pr-7 text-xs font-semibold uppercase tracking-wide text-violet-800">Block + alternate</p>
+              <p className="mt-2 text-2xl font-semibold tabular-nums text-violet-950">{hasCalculatedRoute && routeTimes.hasAlternate ? formatDuration(blockPlusAlternateSec) : "—"}</p>
+              <p className="mt-1 text-xs leading-5 text-violet-800">{routeTimes.hasAlternate
+                ? `Contingency only: block + ${formatDuration(alternateTimeSec)} to alternate. Not your planned Flight Logger block time.`
+                : "Use Start alternate on your planned destination in Review → Waypoints, after adding the alternate as the next waypoint. It keeps diversion time separate from your normal Block time."}</p>
+              <details className="group">
+                <summary aria-label="How to use Start alternate" className="absolute right-4 top-4 flex size-6 cursor-pointer list-none items-center justify-center rounded-full border border-violet-300 bg-white text-xs font-bold text-violet-800 outline-none transition hover:border-violet-500 hover:bg-violet-100 focus-visible:ring-2 focus-visible:ring-violet-500 [&::-webkit-details-marker]:hidden">?</summary>
+                <div className="mt-3 rounded-lg border border-violet-200 bg-white p-3 text-left text-xs leading-5 text-violet-950">
+                  <p className="font-bold">How to use Start alternate</p>
+                  <ol className="mt-2 list-decimal space-y-1 pl-4">
+                    <li>Build your route to the planned destination.</li>
+                    <li>Add the diversion waypoints and alternate aerodrome <strong>after</strong> the destination.</li>
+                    <li>In <strong>Review → Waypoints</strong>, click <strong>Start alternate</strong> on the destination row, not on the alternate aerodrome.</li>
+                  </ol>
+                  <p className="mt-2">Flight time and Block time stop at your destination. Block + alternate includes the diversion separately and is <strong>not</strong> your planned Flight Logger block time.</p>
+                </div>
+              </details>
+            </div>
+          </div>
+</div>
         <div className="flex flex-col gap-4 border-b border-zinc-200 p-4 sm:p-5 xl:flex-row xl:items-center xl:justify-between">
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-400">Review</p>
-            <h2 className="mt-1 text-xl font-semibold tracking-tight text-zinc-950">Working route & calculated NavLog</h2>
+<h2 className="text-lg font-semibold">Review</h2>
             <p className="mt-1 truncate text-sm text-zinc-500">Item 15: {routeItem15(routeWaypoints) || "—"}</p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -1428,10 +1402,10 @@ export function NavlogStudio({ aircraftType, onOpenAccount }: { aircraftType: Na
         ) : null}
 
         {reviewMode === "waypoints" ? (
-          <div className="mx-4 mt-4 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs leading-5 text-sky-950">
+          <details className="mx-4 mt-4 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs leading-5 text-sky-950"><summary className="cursor-pointer font-semibold">Alternate planning &amp; HOLD MAX</summary>
             <p><strong>Start alternate:</strong> after adding the route to your alternate, click this option on the row of your <strong>planned destination</strong>. Your normal Flight and Block times will end there; the diversion is calculated separately.</p>
             <p className="mt-1.5"><strong>HOLD MAX</strong> is the maximum waiting time at that point before diverting while preserving alternate trip fuel and the 45-minute final reserve. <strong>HM</strong> shows that time in the NavLog; <strong>MIN</strong> under EFOB shows the minimum required fuel there. Green means the planned waiting time fits, amber means it exceeds the available margin, and red means alternate plus reserve fuel is insufficient. Always check the operational minima applicable to your flight.</p>
-          </div>
+          </details>
         ) : null}
 
         {alternatePlanning ? (

@@ -107,8 +107,13 @@ export default function MeteorologyPage(){
   const winds=(data?.wind||[]).filter(c=>c.fl===fl).slice().sort((a,b)=>a.validAt.localeCompare(b.validAt));
   const sig=sigwx.find(c=>c.path===sigPath)||currentChart(sigwx,now,6);
   const wind=winds.find(c=>c.path===windPath)||currentChart(winds,now,3);
-  // Compare only the two latest SIGWX images already available.
-  const ordered=sigwx.slice(-2);
+  const [pair,setPair]=useState(["",""]);
+ const defaults=sigwx.slice(-2);
+ const ordered=defaults.map((fallback,i)=>sigwx.find(c=>c.path===pair[i])??fallback);
+ const changeLevel=(level:string)=>{
+   const match=data?.wind.find(c=>c.fl===level && c.validAt===wind?.validAt);
+   setFl(level);setWindPath(match?.path||"");
+ };
   const panel=(kind:"sigwx"|"wind",c:Chart|undefined)=>{
     const items = kind === "sigwx" ? sigwx : winds;
     const onSelect = kind === "sigwx" ? setSigPath : setWindPath;
@@ -117,13 +122,7 @@ export default function MeteorologyPage(){
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-zinc-950">{kind==="sigwx"?"SIGWX Low-Level":"Wind & Temperature"}</h2>
         <div className="flex items-center gap-3">
-          {kind === "wind" && <label className="inline-flex items-center gap-1.5">
-            <span className="sr-only">Wind and temperature flight level</span>
-            <select value={fl} onChange={(event)=>{setFl(event.target.value);setWindPath("");}}
-              className="cursor-pointer rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-xs font-medium text-zinc-800 focus-visible:outline-2 focus-visible:outline-zinc-900">
-              {["020","050","100","150"].map((level) => <option key={level} value={level}>FL{level}</option>)}
-            </select>
-          </label>}
+          {kind === "wind" && <div className="levels" role="group" aria-label="Flight level">{["020","050","100","150"].map(level=><button type="button" key={level} aria-pressed={fl===level} onClick={()=>changeLevel(level)}>FL{level}</button>)}</div>}
           <button type="button" disabled={!c} onClick={()=>setFull(kind)}
             className="text-xs text-zinc-500 hover:text-zinc-950 hover:underline focus-visible:outline-2 focus-visible:outline-zinc-900 disabled:opacity-40">
             Full screen
@@ -160,9 +159,9 @@ export default function MeteorologyPage(){
       </div>
       {view==="wind"?panel("wind",wind):view==="sigwx"?panel("sigwx",sig):!compare?<div className="grid gap-4 lg:grid-cols-2">{panel("sigwx",sig)}{panel("wind",wind)}</div>:
       <div className="space-y-3">
-        <p className="text-xs text-zinc-500">The two latest available SIGWX charts · earlier validity on the left, later validity on the right · automatically refreshed.</p>
-        <div className="grid gap-3 sm:grid-cols-2">{ordered.map(c=><section key={c.path} className="min-w-0 rounded-2xl border border-zinc-200 bg-white p-3">
-          <div className="mb-2 text-xs font-semibold">{chartName(c)} · {fmt(c.validAt)}</div>
+        <div className="flex items-center justify-between text-sm"><p>Select a validity time for each chart (UTC).</p><button type="button" className="font-semibold underline" onClick={()=>setPair(["",""])}>Latest pair</button></div>
+        <div className="grid gap-3 sm:grid-cols-2">{ordered.map((c,i)=><section key={i} className="min-w-0 rounded-2xl border border-zinc-200 bg-white p-3">
+          <ChartTimePicker items={sigwx} selected={c} current={currentChart(sigwx,now,6)} label={i?"second chart":"first chart"} onSelect={path=>setPair(prev=>prev.map((v,j)=>j===i?path||currentChart(sigwx,now,6)?.path||"":v))}/>
           <button type="button" onClick={()=>setFull("both")} className="w-full cursor-zoom-in"><ChartImage chart={c}/></button>
         </section>)}</div>
       </div>}
@@ -171,7 +170,7 @@ export default function MeteorologyPage(){
     {full&&fullCharts.length>0&&<div role="dialog" aria-modal="true" aria-label="Full-screen PNG viewer" className="fixed inset-0 z-[100] bg-black">
       <button type="button" onClick={()=>setFull(null)} className="absolute right-3 top-3 z-10 rounded-full bg-white/90 px-4 py-2 text-sm font-semibold text-black shadow">Close ×</button>
       <div className={"grid h-full w-full min-h-0 items-center gap-1 "+(full==="both"?"grid-cols-2":"grid-cols-1")}>
-        {fullCharts.map(c=><div key={c.path} className="flex h-full min-h-0 min-w-0 items-center justify-center overflow-auto">
+        {fullCharts.map((c,i)=><div key={i} className="flex h-full min-h-0 min-w-0 items-center justify-center overflow-auto">
           <img src={imageUrl(c)} alt={chartName(c)+" "+fmt(c.validAt)} className="max-h-screen max-w-full object-contain"/>
         </div>)}
       </div>

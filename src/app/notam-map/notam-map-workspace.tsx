@@ -122,6 +122,8 @@ export function NotamMapWorkspace() {
     [notams, selectedDay]
   );
 
+  const [query,setQuery]=useState("");
+  const matches=visibleNotams.filter(n=>[n.number,n.locationCode,n.text,n.category,n.qCode,n.shortReading].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
   const parsed = useMemo(() => parseCoordinateAreaInput(input), [input]);
 
   const customAreas = useMemo<CoordinateMapArea[]>(() => {
@@ -275,12 +277,20 @@ export function NotamMapWorkspace() {
           </label>
         </div>
 
-        <CoordinateLeafletMap
+        <div className="grid items-start gap-3 lg:grid-cols-[320px_minmax(0,1fr)]">
+        <aside className="notices">
+         <input type="search" aria-label="Search daily notices" placeholder="ICAO, NOTAM number or text" value={query} onChange={e=>setQuery(e.target.value)}/>
+         <p className="p-3 text-xs text-zinc-600">{matches.length} of {visibleNotams.length} · Search only filters this list</p>
+         <div>{matches.map(n=><details key={n.id}><summary><strong>{n.locationCode} · {n.number}</strong><p>{n.shortReading||n.category}</p></summary>
+           <p>{n.lowerLimit} – {n.upperLimit}</p><p>{n.schedule}</p><p className="whitespace-pre-wrap font-mono">{n.text}</p>
+         </details>)}</div>
+        </aside>
+        <div className="min-w-0"><CoordinateLeafletMap
           areas={customAreas}
           selectedAreaId="custom-area"
           notams={visibleNotams}
           showNotams={showNotams}
-        />
+        /></div></div>
 
         <p className="mt-3 text-xs leading-5 text-zinc-500">
           Source: <a className="font-semibold underline" href="https://notac.aero/">NOTAC</a>. Not an official source of aeronautical information. This map is for situational awareness only. Before flight, confirm applicability, validity, schedule and operational details with the{" "}

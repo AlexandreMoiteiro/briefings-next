@@ -1,5 +1,6 @@
 "use client";
 
+import {PerformanceSteps} from "./performance-steps";
 import type { C152Registration } from "@/lib/c152-operational-presets";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -729,7 +730,120 @@ export function C152ClientV3({
   );
 
   return (
-    <div className="space-y-6">
+    <PerformanceSteps summary={<><b>{registration}</b><span>Loaded <b>{fuelPlan.fuelLoadedL.toFixed(1)} L</b></span><span>Required <b>{fuelPlan.requiredRampFuelL.toFixed(1)} L</b></span></>} alerts={[...pdfBlockers,...allWarnings]}>
+      <div className="sheet-part sheet-0">
+      <section className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <h2 className="text-lg font-bold text-zinc-950">
+            2. Aerodromes &amp; Weather
+          </h2>
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="space-y-1">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
+                Flight date
+              </span>
+              <input
+                type="date"
+                value={date}
+                onChange={(event) => setDate(event.target.value)}
+                className="block rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => void updateWeather()}
+              disabled={weatherBusy || !date}
+              className="rounded-xl bg-zinc-950 px-4 py-2.5 text-sm font-semibold text-white disabled:bg-zinc-300"
+            >
+              {weatherBusy ? "Updating..." : "Update weather"}
+            </button>
+          </div>
+        </div>
+
+        {weatherStatus ? (
+          <p className="mt-3 text-xs text-zinc-600">{weatherStatus}</p>
+        ) : null}
+
+        <div className="mt-5 grid gap-4 lg:grid-cols-3">
+          {legs.map((leg, index) => {
+            const result = performanceResults[index];
+            return (
+              <div
+                key={leg.role}
+                className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4"
+              >
+                <p className="font-semibold text-zinc-950">
+                  {roleLabel(leg.role)}
+                </p>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <label className="space-y-1 sm:col-span-2">
+                    <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
+                      Airfield
+                    </span>
+                    <select
+                      value={leg.icao}
+                      onChange={(event) =>
+                        updateLeg(index, { icao: event.target.value })
+                      }
+                      className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm"
+                    >
+                      {PERFORMANCE_ICAOS.map((icao) => (
+                        <option key={icao} value={icao}>
+                          {icao} · {AERODROMES[icao]?.name ?? ""}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <NumberField
+                    label="UTC hour"
+                    value={leg.forecastHourUtc ?? 9}
+                    min={0}
+                    max={23}
+                    onChange={(forecastHourUtc) =>
+                      updateLeg(index, { forecastHourUtc })
+                    }
+                  />
+                  <NumberField
+                    label="Temperature °C"
+                    value={leg.tempC}
+                    onChange={(tempC) => updateLeg(index, { tempC })}
+                  />
+                  <NumberField
+                    label="QNH hPa"
+                    value={leg.qnhHpa}
+                    min={900}
+                    max={1050}
+                    onChange={(qnhHpa) => updateLeg(index, { qnhHpa })}
+                  />
+                  <NumberField
+                    label="Wind from °"
+                    value={leg.windFrom}
+                    min={0}
+                    max={360}
+                    onChange={(windFrom) => updateLeg(index, { windFrom })}
+                  />
+                  <NumberField
+                    label="Wind kt"
+                    value={leg.windKt}
+                    min={0}
+                    onChange={(windKt) => updateLeg(index, { windKt })}
+                  />
+                </div>
+                {result?.aerodrome ? (
+                  <p className="mt-3 text-xs leading-5 text-zinc-600">
+                    RWY {result.bestRunway?.id ?? "-"} · PA{" "}
+                    {altitudeDual(result.pressureAltitudeFt)} · DA{" "}
+                    {altitudeDual(result.densityAltitudeFt)} · XW{" "}
+                    {fixed(result.crosswindKt, 1)} kt
+                  </p>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+      </div>
+      <div className="sheet-part sheet-1">
       <section className="rounded-3xl border border-sky-200 bg-sky-50 p-5 shadow-sm">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
@@ -904,181 +1018,8 @@ export function C152ClientV3({
           </div>
         )}
       </section>
-
-      <section className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <h2 className="text-lg font-bold text-zinc-950">
-            2. Aerodromes &amp; Weather
-          </h2>
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="space-y-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
-                Flight date
-              </span>
-              <input
-                type="date"
-                value={date}
-                onChange={(event) => setDate(event.target.value)}
-                className="block rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm"
-              />
-            </label>
-            <button
-              type="button"
-              onClick={() => void updateWeather()}
-              disabled={weatherBusy || !date}
-              className="rounded-xl bg-zinc-950 px-4 py-2.5 text-sm font-semibold text-white disabled:bg-zinc-300"
-            >
-              {weatherBusy ? "Updating..." : "Update weather"}
-            </button>
-          </div>
-        </div>
-
-        {weatherStatus ? (
-          <p className="mt-3 text-xs text-zinc-600">{weatherStatus}</p>
-        ) : null}
-
-        <div className="mt-5 grid gap-4 lg:grid-cols-3">
-          {legs.map((leg, index) => {
-            const result = performanceResults[index];
-            return (
-              <div
-                key={leg.role}
-                className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4"
-              >
-                <p className="font-semibold text-zinc-950">
-                  {roleLabel(leg.role)}
-                </p>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <label className="space-y-1 sm:col-span-2">
-                    <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
-                      Airfield
-                    </span>
-                    <select
-                      value={leg.icao}
-                      onChange={(event) =>
-                        updateLeg(index, { icao: event.target.value })
-                      }
-                      className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm"
-                    >
-                      {PERFORMANCE_ICAOS.map((icao) => (
-                        <option key={icao} value={icao}>
-                          {icao} · {AERODROMES[icao]?.name ?? ""}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <NumberField
-                    label="UTC hour"
-                    value={leg.forecastHourUtc ?? 9}
-                    min={0}
-                    max={23}
-                    onChange={(forecastHourUtc) =>
-                      updateLeg(index, { forecastHourUtc })
-                    }
-                  />
-                  <NumberField
-                    label="Temperature °C"
-                    value={leg.tempC}
-                    onChange={(tempC) => updateLeg(index, { tempC })}
-                  />
-                  <NumberField
-                    label="QNH hPa"
-                    value={leg.qnhHpa}
-                    min={900}
-                    max={1050}
-                    onChange={(qnhHpa) => updateLeg(index, { qnhHpa })}
-                  />
-                  <NumberField
-                    label="Wind from °"
-                    value={leg.windFrom}
-                    min={0}
-                    max={360}
-                    onChange={(windFrom) => updateLeg(index, { windFrom })}
-                  />
-                  <NumberField
-                    label="Wind kt"
-                    value={leg.windKt}
-                    min={0}
-                    onChange={(windKt) => updateLeg(index, { windKt })}
-                  />
-                </div>
-                {result?.aerodrome ? (
-                  <p className="mt-3 text-xs leading-5 text-zinc-600">
-                    RWY {result.bestRunway?.id ?? "-"} · PA{" "}
-                    {altitudeDual(result.pressureAltitudeFt)} · DA{" "}
-                    {altitudeDual(result.densityAltitudeFt)} · XW{" "}
-                    {fixed(result.crosswindKt, 1)} kt
-                  </p>
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-bold text-zinc-950">
-          3. Aerodrome Performance
-        </h2>
-
-        <div className="mt-5 space-y-4">
-          {performanceRows.map((row, index) => {
-            const result = performanceResults[index];
-            if (!row || !result.aerodrome) {
-              return (
-                <div
-                  key={legs[index].role}
-                  className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
-                >
-                  {roleLabel(legs[index].role)}: performance unavailable for the
-                  selected conditions.
-                </div>
-              );
-            }
-
-            return (
-              <div
-                key={row.role}
-                className="rounded-2xl border border-zinc-200 p-4"
-              >
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                  <div>
-                    <h3 className="font-bold text-zinc-950">
-                      {roleLabel(row.role)} · {row.icao} · RWY {row.runway}
-                    </h3>
-                    <p className="mt-1 text-xs leading-5 text-zinc-600">
-                      TODA {distanceDual(row.todaM)} · LDA{" "}
-                      {distanceDual(row.ldaM)} · ROC {rocDual(row.rocFpm)}
-                    </p>
-                  </div>
-                  <p className="text-xs font-semibold text-zinc-700">
-                    HW {fixed(row.headwindKt, 1)} kt · XW{" "}
-                    {fixed(row.crosswindKt, 1)} kt
-                  </p>
-                </div>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <ComplianceBadge
-                    label="Takeoff"
-                    requiredM={row.takeoff50FtM}
-                    availableM={row.todaM}
-                  />
-                  <ComplianceBadge
-                    label="Landing"
-                    requiredM={row.landing50FtM}
-                    availableM={row.ldaM}
-                  />
-                </div>
-                {row.warnings.length ? (
-                  <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
-                    {row.warnings.map(englishWarning).join(" · ")}
-                  </div>
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
+      </div>
+      <div className="sheet-part sheet-2">
       <section className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm">
         <h2 className="text-lg font-bold text-zinc-950">4. Fuel Planning</h2>
 
@@ -1217,7 +1158,72 @@ export function C152ClientV3({
           </p>
         ) : null}
       </section>
+      </div>
+      <div className="sheet-part sheet-3">
+      <section className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm">
+        <h2 className="text-lg font-bold text-zinc-950">
+          3. Aerodrome Performance
+        </h2>
 
+        <div className="mt-5 space-y-4">
+          {performanceRows.map((row, index) => {
+            const result = performanceResults[index];
+            if (!row || !result.aerodrome) {
+              return (
+                <div
+                  key={legs[index].role}
+                  className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+                >
+                  {roleLabel(legs[index].role)}: performance unavailable for the
+                  selected conditions.
+                </div>
+              );
+            }
+
+            return (
+              <div
+                key={row.role}
+                className="rounded-2xl border border-zinc-200 p-4"
+              >
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div>
+                    <h3 className="font-bold text-zinc-950">
+                      {roleLabel(row.role)} · {row.icao} · RWY {row.runway}
+                    </h3>
+                    <p className="mt-1 text-xs leading-5 text-zinc-600">
+                      TODA {distanceDual(row.todaM)} · LDA{" "}
+                      {distanceDual(row.ldaM)} · ROC {rocDual(row.rocFpm)}
+                    </p>
+                  </div>
+                  <p className="text-xs font-semibold text-zinc-700">
+                    HW {fixed(row.headwindKt, 1)} kt · XW{" "}
+                    {fixed(row.crosswindKt, 1)} kt
+                  </p>
+                </div>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <ComplianceBadge
+                    label="Takeoff"
+                    requiredM={row.takeoff50FtM}
+                    availableM={row.todaM}
+                  />
+                  <ComplianceBadge
+                    label="Landing"
+                    requiredM={row.landing50FtM}
+                    availableM={row.ldaM}
+                  />
+                </div>
+                {row.warnings.length ? (
+                  <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
+                    {row.warnings.map(englishWarning).join(" · ")}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+      </div>
+      <div className="sheet-part sheet-4">
       <section className="rounded-3xl border border-orange-200 bg-orange-50 p-5 shadow-sm">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
@@ -1259,11 +1265,8 @@ export function C152ClientV3({
         ) : null}
       </section>
 
-      {allWarnings.length ? (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-900">
-          {allWarnings.join(" · ")}
-        </div>
-      ) : null}
-    </div>
+
+      </div>
+    </PerformanceSteps>
   );
 }

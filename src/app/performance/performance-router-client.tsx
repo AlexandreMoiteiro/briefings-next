@@ -2,7 +2,7 @@
 
 import { C152_REGISTRATIONS } from "@/lib/c152-operational-presets";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AircraftPicker,
   type AircraftChoice,
@@ -51,6 +51,13 @@ const PAGE_DESCRIPTION = "Enter loading and fuel, then check take-off and landin
 
 export function PerformanceRouterClient() {
   const [mode, setMode] = useState<PerformanceMode | null>(null);
+  useEffect(()=>{
+    const model=new URLSearchParams(location.search).get("model");
+    const option=OPTIONS.find(o=>o.name===model);
+    if(!option)return;
+    const frame=requestAnimationFrame(()=>setMode(option.value));
+    return ()=>cancelAnimationFrame(frame);
+  },[]);
   const selected = useMemo(
     () => OPTIONS.find((option) => option.value === mode) ?? null,
     [mode]
@@ -71,13 +78,9 @@ export function PerformanceRouterClient() {
 
   return (
     <div className="space-y-5">
-      <PreparationPageHeader
-        step={1}
-        title="Performance"
-        description={PAGE_DESCRIPTION}
-      />
+      
 
-      <SelectedAircraftCard
+      <SelectedAircraftCard tool="Performance"
         name={selected.name}
         registrations={selected.registrations}
         imageSrc={selected.imageSrc}

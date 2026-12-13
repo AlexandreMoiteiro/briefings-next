@@ -1,5 +1,6 @@
 "use client";
 
+import {PerformanceSteps} from "./performance-steps";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   PERFORMANCE_AERODROMES,
@@ -494,7 +495,8 @@ export function P2006TMissionClientV2() {
   }
 
   return (
-    <div className="space-y-6">
+    <PerformanceSteps summary={<><b>{registration}</b><span>Usable loaded <b>{whole(mission.fuel.usableLoadedL)} L</b></span><span>Required usable <b>{whole(mission.fuel.requiredUsableFuelL)} L</b></span><span>Runway results <b>{results.length}</b></span></>} alerts={mission.warnings}>
+      <div className="sheet-part sheet-0">
       <Card
         title="Weather"
         subtitle="Load the aerodrome forecast and the approximate temperature at the planned cruise level before checking performance."
@@ -639,7 +641,8 @@ export function P2006TMissionClientV2() {
           <p className="mt-3 text-sm text-zinc-600">{weatherStatus}</p>
         ) : null}
       </Card>
-
+      </div>
+      <div className="sheet-part sheet-1">
       <Card
         title="Aircraft & loading"
         subtitle="Aircraft data, crew and payload are grouped separately. The mission masses below are the values used in each aerodrome calculation."
@@ -808,7 +811,8 @@ export function P2006TMissionClientV2() {
           </div>
         </div>
       </Card>
-
+      </div>
+      <div className="sheet-part sheet-2">
       <Card
         title="Fuel planning"
         subtitle="Taxi is an editable fixed allowance. All displayed quantities are operational whole-litre approximations."
@@ -935,7 +939,8 @@ export function P2006TMissionClientV2() {
           </div>
         </div>
       </Card>
-
+      </div>
+      <div className="sheet-part sheet-3">
       <Card
         title="Aerodrome performance"
         subtitle="The displayed runway percentage includes the 25% OM/POH planning margin."
@@ -986,7 +991,8 @@ export function P2006TMissionClientV2() {
           )}
         </div>
       </Card>
-
+      </div>
+      <div className="sheet-part sheet-4">
       <Card
         title="PDF contents"
         subtitle="The two official form sheets are always placed side by side. Choose whether to add the filled AFM tables and the separate kneeboard sheet."
@@ -1090,6 +1096,7 @@ export function P2006TMissionClientV2() {
         </div>
         {status ? <p className="mt-3 text-sm text-zinc-600">{status}</p> : null}
       </Card>
-    </div>
+      </div>
+    </PerformanceSteps>
   );
 }

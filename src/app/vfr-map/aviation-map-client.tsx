@@ -97,6 +97,12 @@ export function AviationMapClient() {
     };
   }, []);
 
+  const [recent,setRecent]=useState<NavlogPoint[]>([]);
+  function locate(p:NavlogPoint){
+    setSelectedPoint(p);setSearchQuery("");
+    setRecent(prev=>[p,...prev.filter(item=>item.code!==p.code)].slice(0,5));
+    if(window.innerWidth<1024)document.getElementById("vfr-plot")?.scrollIntoView({block:"start"});
+  }
   const searchResults = useMemo(() => {
     const query = searchQuery.trim();
     if (!query) return [];
@@ -129,17 +135,8 @@ export function AviationMapClient() {
 
   return (
     <div className="space-y-6">
-      <header className="border-b border-zinc-200 pb-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-400">
-          Portugal
-        </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-zinc-950 sm:text-4xl">
-          VFR Map
-        </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-600 sm:text-base">
-          Search aviation points and choose the chart and layers you want to see.
-        </p>
-      </header>
+      <header className="flex flex-wrap items-center justify-between gap-3"><h1 className="font-semibold">VFR Map</h1>
+          <div className="flex flex-wrap gap-2">{recent.map(p=><button type="button" key={p.code} className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm font-medium" onClick={()=>locate(p)}>{p.code}</button>)}</div></header>
 
       <section className="grid gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
         <aside className="space-y-4">
@@ -149,7 +146,7 @@ export function AviationMapClient() {
                 Search
               </span>
               <input
-                value={searchQuery}
+                type="search" onKeyDown={e=>{if(e.key==="Enter"&&searchResults[0])locate(searchResults[0]);if(e.key==="Escape")setSearchQuery("")}} value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder="LPSO, ESP, MAGUM, NSA…"
                 className="mt-2 w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm outline-none focus:border-zinc-500"
@@ -184,7 +181,7 @@ export function AviationMapClient() {
                     <button
                       key={`${point.src}-${point.code}-${point.lat}-${point.lon}`}
                       type="button"
-                      onClick={() => setSelectedPoint(point)}
+                      onClick={() => locate(point)}
                       className={[
                         "w-full rounded-xl border px-3 py-2.5 text-left transition",
                         selected
@@ -337,7 +334,7 @@ export function AviationMapClient() {
         </aside>
 
         <div className="min-w-0">
-          <div className="sticky top-28">
+          <div id="vfr-plot" className="sticky top-28 scroll-mt-32">
             <AviationMapLeaflet
               points={data.points}
               activeLayers={activeLayers}

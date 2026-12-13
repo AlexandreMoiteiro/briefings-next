@@ -1,5 +1,6 @@
 "use client";
 
+import {PerformanceSteps} from "./performance-steps";
 import { useMemo, useState } from "react";
 import { piperRegistrations, tecnamRegistrations } from "@/lib/navlog";
 import {
@@ -335,7 +336,8 @@ export function StandardAircraftClient({
   const rowCount = aircraft === "Piper PA-28" ? pa28Rows.length : tecnamRows.length;
 
   return (
-    <div className="space-y-6">
+    <PerformanceSteps summary={<><b>{registration}</b><span>Fuel loaded <b>{aircraft==="Piper PA-28"?pa28Input.fuelL:tecnamInput.fuelL} L</b></span><span>Required <b>{formatFuelLiters(fuelPlan.requiredRampFuelL)} L</b></span><span>Runway results <b>{rowCount}/4</b></span></>} alerts={warnings}>
+      <div className="sheet-part sheet-0">
       <section className="rounded-3xl border border-sky-200 bg-sky-50 p-5 shadow-sm">
         <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div>
@@ -404,7 +406,8 @@ export function StandardAircraftClient({
         </div>
         {weatherStatus ? <p className="mt-3 text-sm text-zinc-600">{weatherStatus}</p> : null}
       </section>
-
+      </div>
+      <div className="sheet-part sheet-1">
       <section className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm">
         <h2 className="text-xl font-semibold text-zinc-950">Aircraft and loading</h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -461,7 +464,8 @@ export function StandardAircraftClient({
           </div>
         ) : null}
       </section>
-
+      </div>
+      <div className="sheet-part sheet-2">
       <section className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm">
         <h2 className="text-xl font-semibold text-zinc-950">Fuel planning</h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -487,7 +491,8 @@ export function StandardAircraftClient({
           ))}
         </div>
       </section>
-
+      </div>
+      <div className="sheet-part sheet-3">
       <section className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm">
         <h2 className="text-xl font-semibold text-zinc-950">Aerodrome performance</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -514,7 +519,8 @@ export function StandardAircraftClient({
               ))}
         </div>
       </section>
-
+      </div>
+      <div className="sheet-part sheet-4">
       <section className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
@@ -534,6 +540,7 @@ export function StandardAircraftClient({
         </div>
         {pdfStatus ? <p className="mt-3 text-sm text-zinc-600">{pdfStatus}</p> : null}
       </section>
-    </div>
+      </div>
+    </PerformanceSteps>
   );
 }
