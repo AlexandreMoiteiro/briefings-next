@@ -48,7 +48,7 @@ function numberField(
 ) {
   return (
     <label className="text-sm text-zinc-600">
-      {label}
+      <span>{label}</span>
       <input
         className={control}
         type="number"
@@ -182,13 +182,13 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
         v.roc,
       ]);
     return (
-      <div key={l.role} className="rounded-xl bg-zinc-50 p-4 space-y-3">
+      <div key={l.role} className="rounded-2xl bg-zinc-50 p-4 space-y-3">
         <h3 className="font-bold">
           {l.role} · {fmt(p.stages[i + 2].weight)} kg
         </h3>
         <div className="grid grid-cols-2 gap-2">
           <label>
-            Airfield
+            <span>Airfield</span>
             <select
               className={control}
               value={l.icao}
@@ -220,29 +220,29 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
             23,
           )}
           {numberField(
-            "QNH · hPa",
+            "QNH hPa",
             l.qnhHpa,
             (v) => change(i, { qnhHpa: v }),
             900,
             1100,
           )}
           {numberField(
-            "OAT · °C",
+            "Temperature °C",
             l.tempC,
             (v) => change(i, { tempC: v }),
             -50,
           )}
           {numberField(
-            "Wind from · °",
+            "Wind from °",
             l.windFrom,
             (v) => change(i, { windFrom: v }),
             0,
             360,
           )}
-          {numberField("Wind · kt", l.windKt, (v) => change(i, { windKt: v }))}
+          {numberField("Wind kt", l.windKt, (v) => change(i, { windKt: v }))}
         </div>
         <p>
-          PA {fmt(pa, 0)} · DA {fmt(da, 0)} ft
+          RWY {r.id} · PA {fmt(pa, 0)} · DA {fmt(da, 0)} ft
           <br />
           Headwind {fmt(head)} · Crosswind{" "}
           {fmt(Math.abs(l.windKt * Math.sin(angle)))} kt
@@ -250,8 +250,7 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
         {v ? (
           <div className="border-t pt-2 tabular-nums">
             TODR / TODA · {v.to} / {r.toda} m<br />
-            LDR / LDA · {v.ld} / {r.lda} m<br />
-            ROC · {v.roc} ft/min
+            LDR / LDA · {v.ld} / {r.lda} m<br />· ROC {v.roc} ft/min
           </div>
         ) : (
           <p>Outside table or missing inputs</p>
@@ -330,7 +329,7 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
               </select>
             </label>
             <label>
-              Flight date
+              <span>Flight date</span>
               <input
                 type="date"
                 className={control}
@@ -373,11 +372,32 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
             {field("ramp", "Ramp · max " + f.capacity + " L")}
           </div>
           <div className="grid gap-x-6 md:grid-cols-2">
-            {p.fuel.map((v, i) => (
-              <div key={i} className="flex justify-between border-b py-2">
-                <span>{labels[i]}</span>
-                <b>{fmt(v, 2)} L</b>
-              </div>
+            {[0, 6].map((start) => (
+              <table key={start} className="w-full tabular-nums">
+                <tbody>
+                  {p.fuel.slice(start, start + 6).map((v, j) => {
+                    const i = start + j;
+                    return (
+                      <tr
+                        key={i}
+                        data-standard-fuel-row={
+                          i === 8
+                            ? "required"
+                            : i === 9
+                              ? "extra"
+                              : i === 10
+                                ? "total"
+                                : undefined
+                        }
+                        className="border-b"
+                      >
+                        <td className="py-2">{labels[i]}</td>
+                        <td className="text-right font-bold">{fmt(v, 2)} L</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             ))}
           </div>
         </section>
