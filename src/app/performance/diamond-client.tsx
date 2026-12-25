@@ -93,6 +93,7 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
     i: number,
     patch: Partial<PerformanceLegInput> & { rwy?: string },
   ) {
+    notify("Manual inputs · verify weather for this date and time.");
     update((old) =>
       old.map((l, j) =>
         j === i
@@ -334,7 +335,11 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
                 type="date"
                 className={control}
                 value={date}
-                onChange={(e) => setDate(e.target.value)}
+                disabled={busy}
+                onChange={(e) => {
+                  setDate(e.target.value);
+                  notify("Date changed. Update weather.");
+                }}
               />
             </label>
             {field("mass", "Empty mass · kg")}
