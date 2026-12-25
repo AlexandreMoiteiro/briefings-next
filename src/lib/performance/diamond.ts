@@ -124,15 +124,24 @@ export function plan(m: Diamond, x: Inputs) {
     landing = takeoff - trip;
   const stages = [0, ramp, takeoff, landing, landing - alt].map((litres, i) => {
     const name = ["ZFM", "Ramp", "Take-off", "Landing", "Alternate"][i],
-      weight = empty + litres * density,
-      total = moment + litres * density * 2.63,
+      available =
+        litres >= 0 &&
+        (i === 0 || ramp > 0) &&
+        front > 0 &&
+        mass > 0 &&
+        arm > 0 &&
+        density > 0 &&
+        [litres, empty, moment, density].every(Number.isFinite),
+      weight = available ? empty + litres * density : NaN,
+      total = available ? moment + litres * density * 2.63 : NaN,
       cg = total / weight;
     const [lo, hi] = limits(m, weight),
       max = [f.zfm, f.tom, f.tom, f.ldg, f.ldg][i];
     const ok =
       weight >= f.min && weight <= max && cg >= lo && cg <= hi && litres >= 0;
-    if (!ok) issues.push(name + " outside mass, CG or fuel limits.");
-    return { name, weight, cg, total, max, ok, litres };
+    if (available && !ok)
+      issues.push(name + " outside mass, CG or fuel limits.");
+    return { available, name, weight, cg, total, max, ok, litres };
   });
   return { loads, stages, fuel, minutes, issues };
 }

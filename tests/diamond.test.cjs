@@ -90,3 +90,29 @@ test("Interpolation and envelope corners", () => {
   assert.deepEqual(limits("DA40", 1280), [2.46, 2.53]);
   assert.deepEqual(limits("DA42", 1900), [2.418, 2.48]);
 });
+for (const [model, reg] of [
+  ["DA40", "PH-TSG"],
+  ["DA42", "PH-TSZ"],
+]) {
+  test(model + " never displays negative-fuel phase estimates", () => {
+    const x = defaults(model, reg);
+    assert.ok(plan(model, x).stages.every((s) => !s.available));
+    x.front = 145;
+    const p = plan(model, x);
+    assert.deepEqual(
+      p.stages.map((s) => s.available),
+      [true, false, false, false, false],
+    );
+    assert.ok(
+      p.stages
+        .slice(1)
+        .every((s) => !Number.isFinite(s.weight) && !Number.isFinite(s.cg)),
+    );
+    const partial = plan(model, { ...x, ramp: p.fuel[0] + 1 });
+    assert.deepEqual(
+      partial.stages.map((s) => s.available),
+      [true, true, true, false, false],
+    );
+    assert.ok(partial.issues.includes("Insufficient ramp fuel."));
+  });
+}

@@ -159,10 +159,13 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
       l.forecastHourUtc >= 0 &&
       l.forecastHourUtc <= 23;
     const v =
-      valid && r.paved !== false
+      p.stages[i + 2].available && valid && r.paved !== false
         ? runway(m, p.stages[i + 2].weight, pa, l.tempC, head, r.slope_pc ?? 0)
         : null;
-    if (!v) issues.push(l.role + " outside supported weather or runway data.");
+    if (!p.stages[i + 2].available)
+      issues.push(l.role + " requires loading and fuel data.");
+    else if (!v)
+      issues.push(l.role + " outside supported weather or runway data.");
     else if (i === 0 ? v.to > r.toda : v.ld > r.lda)
       issues.push(l.role + " distance exceeds available runway.");
     if (v)
@@ -253,7 +256,11 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
             LDR / LDA · {v.ld} / {r.lda} m<br />· ROC {v.roc} ft/min
           </div>
         ) : (
-          <p>Outside table or missing inputs</p>
+          <p>
+            {p.stages[i + 2].available
+              ? "Outside table or missing inputs"
+              : "Awaiting loading and fuel data"}
+          </p>
         )}
       </div>
     );
@@ -287,15 +294,6 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
       wait(false);
     }
   }
-  const point = (cg: number, w: number) => [
-    40 + (270 * (cg - (twin ? 2.33 : 2.38))) / 0.17,
-    160 - (135 * (w - f.min)) / (f.tom - f.min),
-  ];
-  const masses = [f.min, ...(twin ? [1468, 1700] : [1080]), f.tom];
-  const polygon = [
-    ...masses.map((w) => point(limits(m, w)[0], w)),
-    ...masses.reverse().map((w) => point(limits(m, w)[1], w)),
-  ].join(" ");
   return (
     <PerformanceUsageTracker aircraft={f.name} registration={reg}>
       <div
@@ -401,59 +399,7 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
             ))}
           </div>
         </section>
-        <section className={box}>
-          <h2 className="text-lg font-bold">M&amp;B + performance</h2>
-          <div className="grid gap-4 md:grid-cols-2">
-            <table className="w-full text-right tabular-nums">
-              <thead>
-                <tr>
-                  <th>Phase</th>
-                  <th>kg / max</th>
-                  <th>CG · m</th>
-                </tr>
-              </thead>
-              <tbody>
-                {p.stages.map((s) => (
-                  <tr key={s.name} className={s.ok ? "" : "text-red-700"}>
-                    <td>{s.name}</td>
-                    <td>
-                      {fmt(s.weight)} / {s.max}
-                    </td>
-                    <td>{fmt(s.cg, 3)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <svg viewBox="0 0 340 190" aria-label="Flight CG envelope">
-              <polygon points={polygon} fill="#e0f2fe" stroke="#0369a1" />
-              <text x="0" y="30">
-                {f.tom}
-              </text>
-              <text x="0" y="160">
-                {f.min}
-              </text>
-              <text x="120" y="183">
-                CG (m) · mass (kg)
-              </text>
-              {p.stages.map((s, i) => {
-                const [cx, cy] = point(s.cg, s.weight);
-                return Number.isFinite(cx + cy) ? (
-                  <circle
-                    key={i}
-                    cx={cx}
-                    cy={cy}
-                    r="4"
-                    fill={s.ok ? "#075985" : "#b91c1c"}
-                  >
-                    <title>
-                      {s.name} · {fmt(s.cg, 3)} m
-                    </title>
-                  </circle>
-                ) : null;
-              })}
-            </svg>
-          </div>
-        </section>
+        <Balance model={m} stages={p.stages} />
         <section className={box}>
           <h2 className="text-lg font-bold">Aerodrome performance</h2>
           <p>
@@ -503,5 +449,212 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
         </section>
       </div>
     </PerformanceUsageTracker>
+  );
+}
+
+function Balance({
+  model: m,
+  stages,
+}: {
+  model: Diamond;
+  stages: ReturnType<typeof plan>["stages"];
+}) {
+  const f = fleet[m],
+    twin = m === "DA42";
+  const [selected, select] = useState(2);
+  const active = stages[selected].available
+    ? selected
+    : stages.findIndex((s) => s.available);
+  const current = stages[active];
+  const rows = stages.filter((s) => s.available);
+  const low = Math.min(f.min, ...rows.map((s) => s.weight)),
+    high = Math.max(f.tom, ...rows.map((s) => s.weight));
+  const step = Math.max(50, Math.ceil((high - low) / 300) * 50);
+  const bottom = Math.floor(low / step) * step,
+    top = Math.ceil(high / step) * step;
+  const left =
+    Math.floor(Math.min(twin ? 2.34 : 2.39, ...rows.map((s) => s.cg)) * 100) /
+    100;
+  const right =
+    Math.ceil(Math.max(twin ? 2.49 : 2.54, ...rows.map((s) => s.cg)) * 100) /
+    100;
+  const X = (cg: number) => 48 + (320 * (cg - left)) / (right - left);
+  const Y = (kg: number) => 202 - (174 * (kg - bottom)) / (top - bottom);
+  const masses = [f.min, ...(twin ? [1468, 1700] : [1080]), f.tom];
+  const polygon = [
+    ...masses.map((w) => [X(limits(m, w)[0]), Y(w)]),
+    ...masses.reverse().map((w) => [X(limits(m, w)[1]), Y(w)]),
+  ].join(" ");
+  const ticks = Array.from(
+    { length: Math.round((top - bottom) / step) + 1 },
+    (_, i) => bottom + i * step,
+  );
+  const [lo, hi] = current ? limits(m, current.weight) : [0, 0];
+  const colors = ["#64748b", "#7c3aed", "#0369a1", "#0f766e", "#c2410c"];
+  const ink = (i: number) => (stages[i].ok ? colors[i] : "#be123c");
+  const xTicks = Array.from(
+    { length: 6 },
+    (_, i) => left + ((right - left) * i) / 5,
+  );
+  return (
+    <section className={box}>
+      <h2 className="text-lg font-bold">Mass &amp; balance</h2>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+        <div className="min-w-0">
+          <div className="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 gap-y-1 tabular-nums text-right text-[13px] sm:text-sm">
+            <div className="py-2 pl-2 text-left font-semibold text-zinc-500">
+              Phase
+            </div>
+            <div className="text-xs font-semibold text-zinc-500">
+              Mass / limit (kg)
+            </div>
+            <div className="pr-2 text-xs font-semibold text-zinc-500">
+              CG (m)
+            </div>
+            {stages.map((s, i) => (
+              <button
+                type="button"
+                key={s.name}
+                disabled={!s.available}
+                aria-pressed={i === active}
+                onClick={() => select(i)}
+                className={
+                  "col-span-3 grid grid-cols-subgrid items-center rounded-lg border py-3 text-right tabular-nums transition-colors focus-visible:outline-sky-600 " +
+                  (!s.available
+                    ? "border-transparent text-zinc-400"
+                    : (i === active
+                        ? "border-sky-200 bg-sky-50 "
+                        : "border-transparent hover:bg-zinc-50 ") +
+                      (s.ok ? "text-zinc-900" : "text-rose-700"))
+                }
+              >
+                <span className="flex items-center gap-2 pl-2 text-left font-semibold">
+                  <span
+                    aria-hidden
+                    className="size-2 shrink-0 rounded-full"
+                    style={{ background: s.available ? ink(i) : "#d4d4d8" }}
+                  />
+                  {s.name}
+                </span>
+                <span>
+                  {s.available ? fmt(s.weight) : "—"}{" "}
+                  <span className="text-zinc-500">/ {s.max}</span>
+                </span>
+                <span className="pr-2 font-semibold">
+                  {s.available ? fmt(s.cg, 3) : "—"}
+                </span>
+              </button>
+            ))}
+          </div>
+          <p className="mt-3 text-xs leading-5 text-zinc-600">
+            {rows.length < 5
+              ? "Complete loading and add enough ramp fuel to show the remaining phases."
+              : "Select a phase to highlight it on the chart."}
+          </p>
+        </div>
+        <div className="min-w-0 rounded-xl border border-zinc-200 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
+            <strong className="text-sm">CG envelope</strong>
+            {current && (
+              <span className="font-semibold" style={{ color: ink(active) }}>
+                {current.name} ·{" "}
+                {!current.ok ? "Check limits" : fmt(current.litres) + " L"}
+              </span>
+            )}
+          </div>
+          <svg
+            role="img"
+            aria-label="Mass in kilograms by centre of gravity in metres"
+            viewBox="0 0 392 246"
+            className="mx-auto block w-full max-w-[500px] text-[13px] sm:text-[11px]"
+            fill="#52525b"
+          >
+            <text x="8" y="13" fontWeight="600">
+              Mass (kg)
+            </text>
+            {ticks.map((w) => (
+              <g key={w}>
+                <line x1="48" x2="368" y1={Y(w)} y2={Y(w)} stroke="#e4e4e7" />
+                <text x="39" y={Y(w) + 4} textAnchor="end">
+                  {w}
+                </text>
+              </g>
+            ))}
+            {xTicks.map((cg) => (
+              <g key={cg}>
+                <line x1={X(cg)} x2={X(cg)} y1="28" y2="202" stroke="#e4e4e7" />
+                <text x={X(cg)} y="220" textAnchor="middle">
+                  {fmt(cg, 2)}
+                </text>
+              </g>
+            ))}
+            <text x="208" y="241" textAnchor="middle" fontWeight="600">
+              Centre of gravity (m)
+            </text>
+            <polygon
+              points={polygon}
+              fill="#bae6fd"
+              fillOpacity=".42"
+              stroke="#0284c7"
+              strokeWidth="1.5"
+            />
+            {current && (
+              <path
+                d={`M48 ${Y(current.weight)} H${X(current.cg)} V202`}
+                fill="none"
+                stroke={ink(active)}
+                strokeDasharray="3 3"
+              />
+            )}
+            <polyline
+              points={rows.map((s) => [X(s.cg), Y(s.weight)]).join(" ")}
+              stroke="#334155"
+              strokeWidth="1.5"
+              fill="none"
+            />
+            {stages.map((s, i) =>
+              s.available && i !== active ? (
+                <circle
+                  key={i}
+                  cx={X(s.cg)}
+                  cy={Y(s.weight)}
+                  r="4"
+                  fill={ink(i)}
+                  stroke="white"
+                >
+                  <title>{s.name}</title>
+                </circle>
+              ) : null,
+            )}
+            {current && (
+              <circle
+                cx={X(current.cg)}
+                cy={Y(current.weight)}
+                r="5.5"
+                stroke="white"
+                strokeWidth="2"
+                fill={ink(active)}
+              />
+            )}
+          </svg>
+          <div
+            aria-live="polite"
+            className="border-t border-zinc-100 pt-2 text-center text-xs tabular-nums text-zinc-600"
+          >
+            {!current
+              ? "Enter loading data"
+              : current.weight < f.min || current.weight > current.max
+                ? "Mass outside phase limits"
+                : "CG limits at " +
+                  fmt(current.weight) +
+                  " kg · " +
+                  fmt(lo, 3) +
+                  " – " +
+                  fmt(hi, 3) +
+                  " m"}
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
