@@ -1,5 +1,6 @@
 import { C152_NAVLOG_PRESET, C152_REGISTRATIONS, isC152Registration } from "@/lib/c152-operational-presets";
 
+import {diamondModels, fleet} from "@/lib/diamond";
 export const CUSTOM_AIRCRAFT_TYPE = "Custom aircraft" as const;
 
 export const navlogAircraftOptions = [
@@ -7,6 +8,8 @@ export const navlogAircraftOptions = [
   "Tecnam P2008",
   "Piper PA-28",
   "Cessna 152",
+  "Diamond DA40 NG",
+  "Diamond DA42 NG",
   CUSTOM_AIRCRAFT_TYPE,
 ] as const;
 
@@ -60,10 +63,20 @@ type NavlogAircraftProfile = {
   defaultAltitude: number;
 };
 
+// Editable planning assumptions. Never assume a full tank.
+function diamondProfile(model:"DA40"|"DA42"):NavlogAircraftProfile {
+ const twin=model==="DA42", fuelFlowLh=fleet[model].cruise;
+ return {climbTas:twin?95:80,cruiseTas:twin?145:120,descentTas:twin?145:120,
+ fuelFlowLh,taxiFuelL:Math.ceil(fuelFlowLh*10/3)/10,taxiFuelFlowLh:fuelFlowLh,
+ startEfob:0,taxiMin:20,rocFpm:twin?900:500,rodFpm:500,defaultAltitude:3000};
+}
+
 export const navlogAircraftProfiles: Record<
   Exclude<NavlogAircraftType, typeof CUSTOM_AIRCRAFT_TYPE>,
   NavlogAircraftProfile
 > = {
+  "Diamond DA40 NG": diamondProfile("DA40"),
+  "Diamond DA42 NG": diamondProfile("DA42"),
   "Tecnam P2006T": {
     climbTas: 100,
     cruiseTas: 125,
@@ -200,6 +213,7 @@ export const navlogDefaultSetup: NavlogSetupForm = {
 export function getAircraftTypeFromRegistration(
   registration: string
 ): NavlogAircraftType {
+  for(const m of diamondModels) if(Object.hasOwn(fleet[m].aircraft,registration)) return fleet[m].name;
   if (p2006tRegistrations.includes(registration)) return "Tecnam P2006T";
   if (isC152Registration(registration)) return "Cessna 152";
   if (registration.startsWith("CS-")) return "Tecnam P2008";
@@ -208,6 +222,7 @@ export function getAircraftTypeFromRegistration(
 }
 
 export function getRegistrationsForAircraft(aircraftType: NavlogAircraftType) {
+  for(const m of diamondModels) if(fleet[m].name===aircraftType) return Object.keys(fleet[m].aircraft);
   if (aircraftType === "Tecnam P2006T") return p2006tRegistrations;
   if (aircraftType === "Tecnam P2008") return tecnamRegistrations;
   if (aircraftType === "Piper PA-28") return piperRegistrations;

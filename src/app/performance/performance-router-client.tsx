@@ -14,7 +14,10 @@ import { P2006TMissionClient } from "./p2006t-mission-client";
 import { PerformanceWorkspace } from "./performance-workspace";
 import { StandardAircraftClientV4 } from "./standard-aircraft-client-v4";
 
-type PerformanceMode = "P2006T" | "P2008" | "PA28" | "C152";
+import {choice, diamondModels} from "@/lib/diamond";
+import { DiamondClient } from "./diamond-client";
+
+type PerformanceMode = "DA40" | "DA42" | "P2006T" | "P2008" | "PA28" | "C152";
 
 const OPTIONS: readonly AircraftChoice<PerformanceMode>[] = [
   {
@@ -45,6 +48,7 @@ const OPTIONS: readonly AircraftChoice<PerformanceMode>[] = [
     imageSrc: "/aircraft/c152.png",
     imageAlt: "Cessna 152",
   },
+  ...diamondModels.map(value=>({value,...choice(value)})),
 ];
 
 const PAGE_DESCRIPTION =
@@ -90,6 +94,7 @@ export function PerformanceRouterClient() {
         data-performance-mode={mode}
       >
         <PerformanceWorkspace mode={mode}>
+          {mode === "DA40" || mode === "DA42" ? <DiamondClient model={mode} /> : null}
           {mode === "P2006T" ? <P2006TMissionClient /> : null}
           {mode === "P2008" ? (
             <StandardAircraftClientV4 aircraft="Tecnam P2008" />
@@ -105,3 +110,4 @@ export function PerformanceRouterClient() {
     </div>
   );
 }
+

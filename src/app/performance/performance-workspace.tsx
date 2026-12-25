@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 
-type PerformanceMode = "P2006T" | "P2008" | "PA28" | "C152";
+type PerformanceMode = "DA40" | "DA42" | "P2006T" | "P2008" | "PA28" | "C152";
 type SectionKind =
   | "weather"
   | "loading"
@@ -131,3 +131,4 @@ export function PerformanceWorkspace({
     </div>
   );
 }
+

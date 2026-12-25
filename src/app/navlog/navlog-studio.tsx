@@ -222,6 +222,7 @@ export function NavlogStudio({ aircraftType, onOpenAccount }: { aircraftType: Na
   const [draggedWaypointId, setDraggedWaypointId] = useState<string | null>(null);
   const [dragOverWaypointId, setDragOverWaypointId] = useState<string | null>(null);
 
+  const diamondCapacity = aircraftType === "Diamond DA40 NG" ? 106 : aircraftType === "Diamond DA42 NG" ? 189.2 : 0;
   const isCustomAircraft = aircraftType === CUSTOM_AIRCRAFT_TYPE;
   const registrationOptions = getRegistrationsForAircraft(aircraftType);
   const isFleetC152 = aircraftType === "Cessna 152" && isC152Registration(setup.registration);
@@ -616,6 +617,10 @@ export function NavlogStudio({ aircraftType, onOpenAccount }: { aircraftType: Na
   }
 
   async function exportNavlogPdf() {
+    if (diamondCapacity && (!aircraftPerformanceValuesReady || setup.startEfob>diamondCapacity || !registrationOptions.includes(setup.registration))) {
+      window.alert("Verify registration and performance. Enter actual start fuel up to "+diamondCapacity+" L.");
+      return;
+    }
     if (
       isFleetC152 &&
       (!Number.isFinite(setup.startEfob) ||
@@ -909,7 +914,7 @@ export function NavlogStudio({ aircraftType, onOpenAccount }: { aircraftType: Na
                     ...current,
                     registration: nextRegistration,
                     startEfob:
-                      isC152Registration(nextRegistration) && nextRegistration !== "CS-AVC"
+                      diamondCapacity || (isC152Registration(nextRegistration) && nextRegistration !== "CS-AVC")
                         ? 0
                         : nextRegistration === "CS-AVC"
                           ? C152_NAVLOG_PRESET.startEfobL
@@ -950,8 +955,8 @@ export function NavlogStudio({ aircraftType, onOpenAccount }: { aircraftType: Na
               <input
                 type="number"
                 min={0}
-                max={isFleetC152 ? C152_STANDARD_USABLE_FUEL_L : 300}
-                step={isFleetC152 ? 0.1 : 1}
+                max={diamondCapacity || (isFleetC152 ? C152_STANDARD_USABLE_FUEL_L : 300)}
+                step={diamondCapacity || isFleetC152 ? 0.1 : 1}
                 value={setup.startEfob}
                 onChange={(event) => updateSetup("startEfob", Number(event.target.value))}
                 className="h-10 min-w-0 flex-1 border-0 bg-transparent p-0 text-base font-semibold outline-none"
@@ -1002,6 +1007,7 @@ export function NavlogStudio({ aircraftType, onOpenAccount }: { aircraftType: Na
             </div>
           </div>
         </div>
+        {diamondCapacity ? <p className="bg-amber-50 p-4 text-sm text-amber-950">Preview · Verify speeds and fuel assumptions. Single flow at 75% power. Enter actual start fuel (standard tanks, up to {diamondCapacity} L).</p> : null}
         {isFleetC152 ? (
           <div className="border-t border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
             <p>Standard tanks · {C152_STANDARD_USABLE_FUEL_GAL} US gal usable</p>

@@ -18,6 +18,7 @@ import { supabase } from "@/lib/supabase/client";
 import { NavlogAccountPanel } from "./navlog-account-panel";
 import { NavlogStudio } from "./navlog-studio";
 
+import {choice, diamondModels, fleet} from "@/lib/diamond";
 type Aircraft = NavlogAircraftType;
 
 const AIRCRAFT_CHOICES: readonly AircraftChoice<Aircraft>[] = [
@@ -45,6 +46,7 @@ const AIRCRAFT_CHOICES: readonly AircraftChoice<Aircraft>[] = [
     registrations: C152_REGISTRATIONS.join(" · "),
     imageSrc: "/aircraft/c152.png",
   },
+  ...diamondModels.map(m=>({value:fleet[m].name,...choice(m)})),
   {
     value: "Custom aircraft",
     name: "Custom aircraft",
@@ -230,3 +232,4 @@ export function NavlogClientStable() {
     </div>
   );
 }
+

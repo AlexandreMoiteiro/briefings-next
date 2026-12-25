@@ -1,0 +1,92 @@
+// Run with node --test tests/diamond.test.cjs
+const ts = require("typescript");
+const fs = require("node:fs");
+const test = require("node:test");
+const assert = require("node:assert/strict");
+require.extensions[".ts"] = (mod, file) =>
+  mod._compile(
+    ts.transpileModule(fs.readFileSync(file, "utf8"), {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022,
+      },
+    }).outputText,
+    file,
+  );
+const {
+  plan,
+  defaults,
+  runway,
+  limits,
+} = require("../src/lib/performance/diamond.ts");
+const { sheet } = require("../src/lib/performance/diamond-sheet.ts");
+const { PDFDocument } = require("pdf-lib");
+for (const [model, reg, weight, to, ld, roc, capacity] of [
+  ["DA40", "PH-TSG", 1280, 630, 650, 615, 106],
+  ["DA42", "PH-TSZ", 1900, 760, 630, 1050, 189.2],
+]) {
+  const x = { ...defaults(model, reg), front: 145, ramp: capacity };
+  test(model + " AFM reference, 20 C SL and no wind", () => {
+    assert.deepEqual(runway(model, weight, 0, 20, 0, 0), { to, ld, roc });
+    assert.deepEqual(runway(model, weight, 0, 20, 12, 0), { to, ld, roc });
+    assert.ok(runway(model, weight, 0, 20, -3, 0).to > to);
+    assert.equal(runway(model, weight, 10000, 50, 0, 0), null);
+    assert.equal(runway(model, weight + 1, 0, 10, 0, 0), null);
+  });
+  test(model + " fuel, mass, CG and out-of-range inputs", () => {
+    const p = plan(model, x);
+    assert.deepEqual(p.issues, []);
+    assert.equal(p.stages[0].weight, x.mass + 145);
+    assert.ok(
+      Math.abs(
+        p.stages[3].weight -
+          (x.mass + 145 + 0.84 * (capacity - p.fuel[0] - p.fuel[4])),
+      ) < 1e-6,
+    );
+    assert.equal(p.fuel[7], model === "DA42" ? 36.75 : 18.75);
+    assert.equal(p.fuel[5], p.fuel[4] * 0.05);
+    for (const patch of [
+      { ramp: 0 },
+      { ramp: capacity + 0.1 },
+      { arm: 2 },
+      { bag: 31 },
+      { mass: NaN },
+      { front: -1 },
+      { front: 540 },
+    ])
+      assert.ok(plan(model, { ...x, ...patch }).issues.length);
+  });
+  test(model + " draft sheet", async () => {
+    const b = await sheet(
+      fs.readFileSync("public/diamond/" + model.toLowerCase() + ".pdf"),
+      model,
+      reg,
+      "2026-12-25",
+      x,
+      plan(model, x),
+      Array(3).fill([
+        "LPSO",
+        "03 / 26",
+        390,
+        1013,
+        20,
+        "0 / 0",
+        390,
+        1100,
+        1800,
+        to,
+        1800,
+        ld,
+        roc,
+      ]),
+    );
+    assert.equal((await PDFDocument.load(b)).getPageCount(), 2);
+    if (process.env.DIAMOND_RENDER)
+      fs.writeFileSync(process.env.DIAMOND_RENDER + "/" + model + ".pdf", b);
+  });
+}
+test("Interpolation and envelope corners", () => {
+  assert.equal(runway("DA40", 1240, 0, 15, 0, 0).to, 588);
+  assert.deepEqual(limits("DA40", 1280), [2.46, 2.53]);
+  assert.deepEqual(limits("DA42", 1900), [2.418, 2.48]);
+});
