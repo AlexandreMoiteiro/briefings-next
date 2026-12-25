@@ -1,12 +1,15 @@
 "use client";
 
-import { isC152Registration } from "@/lib/c152-operational-presets";
+import { catalogue, type AircraftCode } from "@/lib/aircraft-catalogue";
+import { AircraftPicker } from "@/components/aircraft-picker";
+import { SelectedAircraftCard } from "@/components/selected-aircraft-card";
+import { PreparationPageHeader } from "@/components/preparation-page-header";
+import type { ReactNode } from "react";
 
 import { logUsageEvent } from "@/lib/usage-events";
 import { useMemo, useState } from "react";
 import { buildBriefingPdf } from "@/lib/pdf/briefing-pdf";
 import {
-  aircraftRegistrations,
   briefingSteps,
   getUploadTarget,
   missionDefaults,
@@ -84,7 +87,7 @@ function fileToRouteFile(file: File): RouteFile {
 function downloadPdf(bytes: Uint8Array, filename: string) {
   const arrayBuffer = bytes.buffer.slice(
     bytes.byteOffset,
-    bytes.byteOffset + bytes.byteLength
+    bytes.byteOffset + bytes.byteLength,
   ) as ArrayBuffer;
 
   const blob = new Blob([arrayBuffer], { type: "application/pdf" });
@@ -115,7 +118,7 @@ function isImage(file: { name: string; type: string }) {
   return (
     file.type.startsWith("image/") ||
     [".png", ".jpg", ".jpeg", ".gif"].some((extension) =>
-      file.name.toLowerCase().endsWith(extension)
+      file.name.toLowerCase().endsWith(extension),
     )
   );
 }
@@ -148,7 +151,8 @@ function PreviewFrame({ file }: { file: BriefingFile | RouteFile }) {
   );
 }
 
-export function BriefingBuilderClient() {
+export function BriefingBuilderClient({ children }: { children?: ReactNode }) {
+  const [picking, setPicking] = useState(true);
   const [activeStepId, setActiveStepId] = useState<BriefingStepId>("mission");
   const [mission, setMission] = useState<MissionForm>(missionDefaults);
   const [files, setFiles] = useState<BriefingFile[]>([]);
@@ -164,14 +168,13 @@ export function BriefingBuilderClient() {
   ]);
 
   const activeStepIndex = briefingSteps.findIndex(
-    (step) => step.id === activeStepId
+    (step) => step.id === activeStepId,
   );
 
   const activeStep =
     briefingSteps.find((step) => step.id === activeStepId) ?? briefingSteps[0];
 
-  const progressPercent =
-    ((activeStepIndex + 1) / briefingSteps.length) * 100;
+  const progressPercent = ((activeStepIndex + 1) / briefingSteps.length) * 100;
 
   const previousStep = briefingSteps[activeStepIndex - 1] ?? null;
   const nextStep = briefingSteps[activeStepIndex + 1] ?? null;
@@ -198,7 +201,8 @@ export function BriefingBuilderClient() {
   const visibleTargets = uploadTargets.filter((target) => {
     if (activeStepId === "weather") return target.sectionId === "weather";
     if (activeStepId === "notam") return target.sectionId === "notam";
-    if (activeStepId === "performance") return target.sectionId === "performance";
+    if (activeStepId === "performance")
+      return target.sectionId === "performance";
     if (activeStepId === "fpl") return target.sectionId === "fpl";
     return false;
   });
@@ -207,7 +211,7 @@ export function BriefingBuilderClient() {
     return uploadTargets.reduce<Record<UploadBucketId, BriefingFile[]>>(
       (acc, target) => {
         acc[target.bucketId] = files.filter(
-          (file) => file.bucketId === target.bucketId
+          (file) => file.bucketId === target.bucketId,
         );
         return acc;
       },
@@ -221,7 +225,7 @@ export function BriefingBuilderClient() {
         performance: [],
         fpl: [],
         attachments: [],
-      }
+      },
     );
   }, [files]);
 
@@ -252,7 +256,7 @@ export function BriefingBuilderClient() {
     if (!selectedFiles) return;
 
     const nextFiles = Array.from(selectedFiles).map((file) =>
-      fileToBriefingFile(file, target)
+      fileToBriefingFile(file, target),
     );
 
     setFiles((current) => [...current, ...nextFiles]);
@@ -271,10 +275,14 @@ export function BriefingBuilderClient() {
       const file = current.find((item) => item.id === fileId);
       if (!file) return current;
 
-      const sameBucket = current.filter((item) => item.bucketId === file.bucketId);
+      const sameBucket = current.filter(
+        (item) => item.bucketId === file.bucketId,
+      );
       const bucketIndex = sameBucket.findIndex((item) => item.id === fileId);
       const swapWith =
-        direction === "up" ? sameBucket[bucketIndex - 1] : sameBucket[bucketIndex + 1];
+        direction === "up"
+          ? sameBucket[bucketIndex - 1]
+          : sameBucket[bucketIndex + 1];
 
       if (!swapWith) return current;
 
@@ -301,8 +309,8 @@ export function BriefingBuilderClient() {
               sectionId: target.sectionId,
               bucketId: target.bucketId,
             }
-          : file
-      )
+          : file,
+      ),
     );
   }
 
@@ -316,34 +324,27 @@ export function BriefingBuilderClient() {
     });
   }
 
-  function getAircraftTypeFromRegistration(
-    registration: string,
-    fallbackAircraftType: string
-  ) {
-    if (isC152Registration(registration)) return "C152";
-    if (registration.startsWith("CS-")) return "P2008";
-    if (registration.startsWith("OE-")) return "PA28";
-    return fallbackAircraftType;
+  const selected = catalogue.find((c) => c.value === mission.aircraftType);
+  function chooseAircraft(code: AircraftCode) {
+    const aircraft = catalogue.find((c) => c.value === code);
+    if (!aircraft) return;
+    const fallback =
+      code === "P2006T"
+        ? "D-GSEV"
+        : code === "PA28"
+          ? "OE-KPE"
+          : aircraft.tails[0];
+    setMission((current) => ({
+      ...current,
+      aircraftType: code,
+      registration: aircraft.tails.includes(current.registration)
+        ? current.registration
+        : fallback,
+    }));
+    setPicking(false);
   }
-
   function updateMissionField(field: keyof MissionForm, value: string) {
-    setMission((current) => {
-      if (field === "registration") {
-        return {
-          ...current,
-          registration: value,
-          aircraftType: getAircraftTypeFromRegistration(
-            value,
-            current.aircraftType
-          ),
-        };
-      }
-
-      return {
-        ...current,
-        [field]: value,
-      };
-    });
+    setMission((current) => ({ ...current, [field]: value }));
   }
 
   function addRoute() {
@@ -404,7 +405,7 @@ export function BriefingBuilderClient() {
           ...route,
           [slot]: null,
         };
-      })
+      }),
     );
   }
 
@@ -416,15 +417,15 @@ export function BriefingBuilderClient() {
               ...route,
               name,
             }
-          : route
-      )
+          : route,
+      ),
     );
   }
 
   function setRouteFile(
     routeId: string,
     slot: "navlog" | "vfrMap",
-    selectedFiles: FileList | null
+    selectedFiles: FileList | null,
   ) {
     const file = selectedFiles?.[0];
     if (!file) return;
@@ -436,8 +437,8 @@ export function BriefingBuilderClient() {
               ...route,
               [slot]: fileToRouteFile(file),
             }
-          : route
-      )
+          : route,
+      ),
     );
   }
 
@@ -447,14 +448,17 @@ export function BriefingBuilderClient() {
 
     try {
       const bytes = await buildBriefingPdf({
-        mission,
+        mission: {
+          ...mission,
+          aircraftType: selected?.name ?? mission.aircraftType,
+        },
         files,
         routes,
       });
 
       downloadPdf(
         bytes,
-        buildBriefingFilename(mission.registration, mission.flightDate)
+        buildBriefingFilename(mission.registration, mission.flightDate),
       );
 
       void logUsageEvent({
@@ -485,7 +489,7 @@ export function BriefingBuilderClient() {
                     size: item.size,
                   }
                 : null,
-            ])
+            ]),
           ),
           routes: routes.map((route) => ({
             name: route.name,
@@ -509,42 +513,44 @@ export function BriefingBuilderClient() {
     } catch (error) {
       console.error(error);
       setPdfError(
-        "Could not generate the PDF. Check that every file is a valid PDF, PNG, JPG, JPEG or GIF."
+        "Could not generate the PDF. Check that every file is a valid PDF, PNG, JPG, JPEG or GIF.",
       );
     } finally {
       setIsGeneratingPdf(false);
     }
   }
 
-
+  const header = (
+    <PreparationPageHeader
+      step={3}
+      title="Briefing"
+      description="Assemble your mission details, Performance sheets, NavLog and supporting documents in the Sevenair briefing order (RVP.PR.02.09)."
+    />
+  );
+  if (picking || !selected)
+    return (
+      <div className="space-y-6">
+        {header}
+        <AircraftPicker choices={catalogue} onSelect={chooseAircraft} />
+      </div>
+    );
   return (
-    <div className="space-y-8">
-      <section className="border-b border-zinc-200 pb-8">
-        <p className="mb-3 text-sm font-medium text-zinc-500">Final PDF</p>
-
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h1 className="text-4xl font-semibold tracking-tight text-zinc-950 md:text-5xl">
-              Briefing Builder
-            </h1>
-
-            <p className="mt-4 max-w-3xl text-lg leading-8 text-zinc-600">
-              Build a pre-flight briefing package following the Sevenair briefing structure, as specified in the Procedures Manual, RVP.PR.02.09 — PRE-FLIGHT BRIEFING PACKAGE.
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-zinc-200 bg-white px-5 py-4">
-            <div className="text-sm text-zinc-500">Completed content</div>
-            <div className="mt-1 text-2xl font-semibold tracking-tight text-zinc-950">
-              {completedSteps}/6
-            </div>
-            <div className="mt-1 text-sm text-zinc-500">
-              {files.length} ficheiro{files.length === 1 ? "" : "s"}
-            </div>
-          </div>
+    <div className="space-y-5">
+      {header}
+      <SelectedAircraftCard
+        name={selected.name}
+        imageSrc={selected.imageSrc}
+        registrations={mission.registration}
+        onChange={() => setPicking(true)}
+      />
+      <section>
+        <div className="flex items-center justify-between text-sm text-zinc-600">
+          <span>Completed content · {completedSteps}/6</span>
+          <span>
+            {files.length} file{files.length === 1 ? "" : "s"}
+          </span>
         </div>
-
-        <div className="mt-8">
+        <div className="mt-3">
           <div className="mb-2 flex items-center justify-between text-xs font-medium text-zinc-500">
             <span>
               Step {activeStepIndex + 1} of {briefingSteps.length}
@@ -671,12 +677,15 @@ export function BriefingBuilderClient() {
                   <select
                     value={mission.aircraftType}
                     onChange={(event) =>
-                      updateMissionField("aircraftType", event.target.value)
+                      chooseAircraft(event.target.value as AircraftCode)
                     }
                     className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm outline-none transition focus:border-zinc-400"
                   >
-                    <option value="PA28">PA-28</option>
-                    <option value="P2008">Tecnam P2008</option>
+                    {catalogue.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {c.name}
+                      </option>
+                    ))}
                   </select>
                 </label>
 
@@ -691,25 +700,11 @@ export function BriefingBuilderClient() {
                     }
                     className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm outline-none transition focus:border-zinc-400"
                   >
-                    <optgroup label="Piper PA-28">
-                      {aircraftRegistrations
-                        .filter((registration) => registration.startsWith("OE-"))
-                        .map((registration) => (
-                          <option key={registration} value={registration}>
-                            {registration}
-                          </option>
-                        ))}
-                    </optgroup>
-
-                    <optgroup label="Tecnam P2008">
-                      {aircraftRegistrations
-                        .filter((registration) => registration.startsWith("CS-"))
-                        .map((registration) => (
-                          <option key={registration} value={registration}>
-                            {registration}
-                          </option>
-                        ))}
-                    </optgroup>
+                    {selected.tails.map((reg) => (
+                      <option key={reg} value={reg}>
+                        {reg}
+                      </option>
+                    ))}
                   </select>
                 </label>
 
@@ -755,6 +750,7 @@ export function BriefingBuilderClient() {
                   />
                 </label>
               </div>
+              {children}
             </section>
           ) : null}
 
@@ -851,7 +847,7 @@ export function BriefingBuilderClient() {
                                   onChange={(event) =>
                                     moveFileToBucket(
                                       file.id,
-                                      event.target.value as UploadBucketId
+                                      event.target.value as UploadBucketId,
                                     )
                                   }
                                   className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-600 outline-none"
@@ -953,7 +949,11 @@ export function BriefingBuilderClient() {
                           type="file"
                           accept={acceptedFiles}
                           onChange={(event) => {
-                            setRouteFile(route.id, "navlog", event.target.files);
+                            setRouteFile(
+                              route.id,
+                              "navlog",
+                              event.target.files,
+                            );
                             event.currentTarget.value = "";
                           }}
                           className="sr-only"
@@ -992,7 +992,11 @@ export function BriefingBuilderClient() {
                           type="file"
                           accept={acceptedFiles}
                           onChange={(event) => {
-                            setRouteFile(route.id, "vfrMap", event.target.files);
+                            setRouteFile(
+                              route.id,
+                              "vfrMap",
+                              event.target.files,
+                            );
                             event.currentTarget.value = "";
                           }}
                           className="sr-only"
@@ -1055,8 +1059,7 @@ export function BriefingBuilderClient() {
                       Aircraft
                     </p>
                     <p className="mt-1 text-sm font-semibold text-zinc-950">
-                      {mission.aircraftType || "—"} ·{" "}
-                      {mission.registration || "—"}
+                      {selected.name} · {mission.registration || "—"}
                     </p>
                   </div>
 
@@ -1077,7 +1080,8 @@ export function BriefingBuilderClient() {
                 </h3>
 
                 <p className="mt-1 text-sm leading-6 text-zinc-500">
-                  This is the order used for export. The cover and clickable index are added automatically at the beginning.
+                  This is the order used for export. The cover and clickable
+                  index are added automatically at the beginning.
                 </p>
 
                 <div className="mt-5 space-y-3">
@@ -1112,7 +1116,9 @@ export function BriefingBuilderClient() {
                     {
                       number: "03",
                       title: "PERF/M&B",
-                      buckets: [{ label: "Performance & M&B", id: "performance" }],
+                      buckets: [
+                        { label: "Performance & M&B", id: "performance" },
+                      ],
                     },
                     {
                       number: "04",
@@ -1213,7 +1219,8 @@ export function BriefingBuilderClient() {
                 </h3>
 
                 <p className="mt-1 max-w-3xl text-sm leading-6 text-zinc-500">
-                  The PDF is generated locally in the browser. Files are not uploaded to a server at this stage.
+                  The PDF is generated locally in the browser. Files are not
+                  uploaded to a server at this stage.
                 </p>
 
                 <div className="mt-5">
@@ -1264,7 +1271,6 @@ export function BriefingBuilderClient() {
               </button>
             </div>
           </section>
-
         </main>
       </section>
     </div>

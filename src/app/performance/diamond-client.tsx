@@ -637,6 +637,24 @@ function Balance({
               />
             )}
           </svg>
+          <div className="mb-3 grid grid-cols-2 gap-2 text-xs tabular-nums">
+            {[3, 4].map((i) => {
+              const s = stages[i];
+              return (
+                <div key={s.name} className="rounded-lg bg-zinc-50 p-2">
+                  <strong style={{ color: s.available ? ink(i) : "#71717a" }}>
+                    {i === 3 ? "LDG" : "ALT"} ·{" "}
+                    {s.available ? fmt(s.weight) + " kg" : "—"}
+                  </strong>
+                  <div className="mt-1 text-zinc-600">
+                    {s.available
+                      ? fmt(s.litres) + " L remaining"
+                      : "Awaiting inputs"}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
           <div
             aria-live="polite"
             className="border-t border-zinc-100 pt-2 text-center text-xs tabular-nums text-zinc-600"

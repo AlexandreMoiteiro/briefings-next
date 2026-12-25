@@ -116,3 +116,28 @@ for (const [model, reg] of [
     assert.ok(partial.issues.includes("Insufficient ramp fuel."));
   });
 }
+for (const [model, reg, capacity] of [
+  ["DA40", "PH-TSG", 106],
+  ["DA42", "PH-TSZ", 189.2],
+]) {
+  test(
+    model +
+      " destination and alternate use separate remaining fuel, mass, moment and CG",
+    () => {
+      const x = { ...defaults(model, reg), front: 145, ramp: capacity };
+      const p = plan(model, x);
+      const [z, , to, ld, alt] = p.stages;
+      const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-8);
+      close(ld.weight, to.weight - p.fuel[4] * x.density);
+      close(alt.weight, ld.weight - p.fuel[6] * x.density);
+      close(alt.total, ld.total - p.fuel[6] * x.density * 2.63);
+      for (const point of [ld, alt]) {
+        close(point.total, z.total + point.litres * x.density * 2.63);
+        close(point.cg, point.total / point.weight);
+      }
+      const shorter = plan(model, { ...x, alternate: 0 }).stages;
+      close(shorter[4].weight, ld.weight);
+      close(shorter[3].cg, ld.cg);
+    },
+  );
+}

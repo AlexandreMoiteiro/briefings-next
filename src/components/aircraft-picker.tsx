@@ -30,8 +30,6 @@ export function AircraftPicker<T extends string>({
   choices,
   onSelect,
 }: AircraftPickerProps<T>) {
-  const centerFinalChoice = choices.length % 4 === 1;
-
   return (
     <section className="space-y-4">
       <div>
@@ -43,21 +41,16 @@ export function AircraftPicker<T extends string>({
         </h2>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4 xl:grid-cols-8">
-        {choices.map((choice, index) => {
-          const isCenteredLast = centerFinalChoice && index === choices.length - 1;
-
+      <div className="flex flex-wrap justify-center gap-4">
+        {choices.map((choice) => {
           return (
             <button
               key={choice.value}
               type="button"
               onClick={() => onSelect(choice.value)}
-              className={[
-                "group overflow-hidden rounded-3xl border border-zinc-200 bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:border-zinc-400 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 focus-visible:ring-offset-2 sm:col-span-2 xl:col-span-2",
-                isCenteredLast ? "sm:col-start-2 xl:col-start-4" : "",
-              ].join(" ")}
+              className="group overflow-hidden rounded-3xl border border-zinc-200 bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:border-zinc-400 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 focus-visible:ring-offset-2 flex w-full flex-col sm:w-[calc(50%_-_0.5rem)] lg:w-[calc(33.333%_-_0.667rem)] xl:w-[calc(25%_-_0.75rem)]"
             >
-              <div className="relative flex h-44 items-center justify-center overflow-hidden border-b border-zinc-100 bg-gradient-to-b from-white to-zinc-50 p-5">
+              <div className="relative flex h-44 w-full items-center justify-center overflow-hidden border-b border-zinc-100 bg-zinc-50 p-5">
                 {choice.badge ? (
                   <span className="absolute right-3 top-3 rounded-full border border-zinc-200 bg-white/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-500 backdrop-blur">
                     {choice.badge}
@@ -67,14 +60,18 @@ export function AircraftPicker<T extends string>({
                   <img
                     src={choice.imageSrc}
                     alt={choice.imageAlt || choice.name}
-                    className="max-h-full max-w-full object-contain transition duration-200 group-hover:scale-[1.02]"
+                    className={
+                      choice.imageSrc.startsWith("/aircraft/da")
+                        ? "w-full max-w-[340px] shrink-0 scale-[1.07] object-contain transition duration-200 group-hover:scale-[1.09]"
+                        : "max-h-full max-w-full object-contain transition duration-200 group-hover:scale-[1.02]"
+                    }
                   />
                 ) : (
                   <GenericAircraftArtwork />
                 )}
               </div>
 
-              <div className="p-5">
+              <div className="w-full p-5">
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="text-lg font-semibold tracking-tight text-zinc-950">
                     {choice.name}

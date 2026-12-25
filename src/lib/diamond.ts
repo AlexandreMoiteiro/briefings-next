@@ -36,6 +36,6 @@ export function choice(model: Diamond) {
   return {
     name: f.name,
     registrations: Object.keys(f.aircraft).join(" · "),
-    imageSrc: "/aircraft/" + model.toLowerCase() + ".jpg",
+    imageSrc: "/aircraft/" + model.toLowerCase() + ".png",
   };
 }
