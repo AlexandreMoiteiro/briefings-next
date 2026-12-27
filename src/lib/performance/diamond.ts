@@ -26,6 +26,7 @@ export function defaults(m: Diamond, reg: string) {
     cruise: 60,
     descent: 10,
     alternate: 30,
+    alternate2: 40,
     taxiFlow: f.cruise,
     climbFlow: f.climb,
     flow: f.cruise,
@@ -81,7 +82,9 @@ export function plan(m: Diamond, x: Inputs) {
       (t, i) => (t * [taxiFlow, climbFlow, flow, descentFlow][i]) / 60,
     );
   const trip = burns[1] + burns[2] + burns[3],
-    alt = (alternate * flow) / 60,
+    alt1 = (alternate * flow) / 60,
+    alt2 = (x.alternate2 * flow) / 60,
+    alt = Math.max(alt1, alt2),
     reserve = (45 * flow) / 60;
   const required = burns[0] + trip * 1.05 + alt + reserve;
   if (ramp < required - 1e-8) issues.push("Insufficient ramp fuel.");
@@ -100,7 +103,7 @@ export function plan(m: Diamond, x: Inputs) {
     ...times,
     climb + cruise + descent,
     null,
-    alternate,
+    Math.max(alternate, x.alternate2),
     45,
     null,
     null,
@@ -122,8 +125,15 @@ export function plan(m: Diamond, x: Inputs) {
     moment = loads.reduce((s, [w, a]) => s + w * a, 0);
   const takeoff = ramp - burns[0],
     landing = takeoff - trip;
-  const stages = [0, ramp, takeoff, landing, landing - alt].map((litres, i) => {
-    const name = ["ZFM", "Ramp", "Take-off", "Landing", "Alternate"][i],
+  const stages = [
+    0,
+    ramp,
+    takeoff,
+    landing,
+    landing - alt1,
+    landing - alt2,
+  ].map((litres, i) => {
+    const name = ["ZFM", "Ramp", "Take-off", "Landing", "ALT 1", "ALT 2"][i],
       available =
         litres >= 0 &&
         (i === 0 || ramp > 0) &&
@@ -136,14 +146,14 @@ export function plan(m: Diamond, x: Inputs) {
       total = available ? moment + litres * density * 2.63 : NaN,
       cg = total / weight;
     const [lo, hi] = limits(m, weight),
-      max = [f.zfm, f.tom, f.tom, f.ldg, f.ldg][i];
+      max = [f.zfm, f.tom, f.tom, f.ldg, f.ldg, f.ldg][i];
     const ok =
       weight >= f.min && weight <= max && cg >= lo && cg <= hi && litres >= 0;
     if (available && !ok)
       issues.push(name + " outside mass, CG or fuel limits.");
     return { available, name, weight, cg, total, max, ok, litres };
   });
-  return { loads, stages, fuel, minutes, issues };
+  return { loads, stages, fuel, minutes, issues, diversions: [alt1, alt2] };
 }
 type Grid = (typeof tables.DA40)[1280];
 function interpolate(index: number, at: (i: number) => number) {

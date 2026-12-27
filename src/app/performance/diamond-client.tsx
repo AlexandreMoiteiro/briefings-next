@@ -23,7 +23,7 @@ const control =
   "block mt-1 rounded-lg border border-zinc-300 w-full p-2 text-base text-zinc-950 font-semibold bg-white";
 const button =
   "rounded-xl bg-orange-600 px-4 py-3 text-white font-semibold disabled:opacity-40";
-const roles = ["Departure", "Arrival", "Alternate"] as const;
+const roles = ["Departure", "Arrival", "Alternate", "Alternate 2"] as const;
 const labels = [
   "Start & taxi",
   "Climb",
@@ -72,7 +72,7 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
   const [legs, update] = useState(() =>
     roles.map((role, i) => ({
       role,
-      icao: i === 2 ? "LPEV" : "LPSO",
+      icao: ["LPSO", "LPSO", "LPEV", "LPCB"][i],
       forecastHourUtc: 9 + i,
       tempC: 15,
       windKt: 0,
@@ -84,8 +84,14 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
   const [busy, wait] = useState(false),
     [message, notify] = useState(""),
     [verified, verify] = useState(false);
-  const p = plan(m, x),
+  const [autoRamp, setAutoRamp] = useState(true);
+  const manual = plan(m, x);
+  const required = Math.ceil(manual.fuel[8] * 10) / 10;
+  const inputs = autoRamp ? { ...x, ramp: required } : x;
+  const p = autoRamp ? plan(m, inputs) : manual,
     issues = [...p.issues];
+  if (legs[2].icao === legs[3].icao)
+    issues.push("Choose two distinct alternate airfields.");
   function field(k: keyof Inputs, label: string) {
     return numberField(label, x[k], (v) => set({ ...x, [k]: v }));
   }
@@ -187,7 +193,7 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
     return (
       <div key={l.role} className="rounded-2xl bg-zinc-50 p-4 space-y-3">
         <h3 className="font-bold">
-          {l.role} · {fmt(p.stages[i + 2].weight)} kg
+          {i === 2 ? "Alternate 1" : l.role} · {fmt(p.stages[i + 2].weight)} kg
         </h3>
         <div className="grid grid-cols-2 gap-2">
           <label>
@@ -277,15 +283,17 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
         m,
         reg,
         date,
-        x,
+        inputs,
         p,
         columns,
+        autoRamp,
       );
       const link = document.createElement("a");
       link.href = URL.createObjectURL(
         new Blob([new Uint8Array(bytes)], { type: "application/pdf" }),
       );
-      link.download = reg + "-" + date + "-DRAFT.pdf";
+      link.download =
+        "Performance-" + m + "-" + reg + "-" + date + "-DRAFT.pdf";
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 30000);
     } catch {
@@ -319,6 +327,7 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
                 onChange={(e) => {
                   select(e.target.value);
                   set(defaults(m, e.target.value));
+                  setAutoRamp(true);
                 }}
               >
                 {regs.map((id) => (
@@ -365,9 +374,44 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
             {field("climbFlow", "Climb · L/h")}
             {field("flow", "Cruise · L/h")}
             {field("descentFlow", "Descent · L/h")}
-            {field("alternate", "Alternate · min")}
+            {field("alternate", "ALT 1 · min")}
+            {field("alternate2", "ALT 2 · min")}
             {field("density", "Density · kg/L")}
-            {field("ramp", "Ramp · max " + f.capacity + " L")}
+            {numberField(
+              "Ramp · max " + f.capacity + " L",
+              inputs.ramp,
+              (v) => {
+                setAutoRamp(false);
+                set({ ...x, ramp: v });
+              },
+            )}
+          </div>
+          <div className="rounded-xl bg-sky-50 px-4 py-3 text-sm text-sky-950">
+            <p>
+              ALT 1 · {legs[2].icao} · {fmt(p.diversions[0], 2)} L &nbsp; /
+              &nbsp; ALT 2 · {legs[3].icao} · {fmt(p.diversions[1], 2)} L
+            </p>
+            <p>
+              The larger diversion burn is included once. Each alternate starts
+              at destination landing mass.
+            </p>
+            {autoRamp ? (
+              <strong>
+                Estimated ramp fuel · rounded up to 0.1 L. Enter fuel on board
+                to replace the estimate.
+              </strong>
+            ) : (
+              <button
+                type="button"
+                className="mt-1 underline"
+                onClick={() => {
+                  verify(false);
+                  setAutoRamp(true);
+                }}
+              >
+                Use calculated ramp fuel · {fmt(required)} L
+              </button>
+            )}
           </div>
           <div className="grid gap-x-6 md:grid-cols-2">
             {[0, 6].map((start) => (
@@ -399,7 +443,7 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
             ))}
           </div>
         </section>
-        <Balance model={m} stages={p.stages} />
+        <Balance model={m} stages={p.stages} estimated={autoRamp} />
         <section className={box}>
           <h2 className="text-lg font-bold">Aerodrome performance</h2>
           <p>
@@ -409,7 +453,10 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
             Negative PA uses sea level. Verify wind limits and runway data
             separately.
           </p>
-          <fieldset disabled={busy} className="grid gap-3 lg:grid-cols-3">
+          <fieldset
+            disabled={busy}
+            className="grid gap-3 md:grid-cols-2 xl:grid-cols-4"
+          >
             {cards}
           </fieldset>
           <button
@@ -425,7 +472,11 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
           <p role="status">{message}</p>
         </section>
         <section className={box}>
-          <h2 className="text-lg font-bold">PDF downloads</h2>
+          <h2 className="text-lg font-bold">Performance PDF</h2>
+          <p>
+            {twin ? "RVP.CFI.074.01" : "RVP.CFI.069.02"} · M&amp;B, runway
+            performance and fuel plan, plus a four-airfield comparison.
+          </p>
           {issues.map((s) => (
             <p className="text-red-700" key={s}>
               {s}
@@ -444,7 +495,7 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
             disabled={!verified || busy || !!issues.length || !date}
             onClick={download}
           >
-            Export PDF
+            Export Performance PDF
           </button>
         </section>
       </div>
@@ -455,7 +506,9 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
 function Balance({
   model: m,
   stages,
+  estimated,
 }: {
+  estimated: boolean;
   model: Diamond;
   stages: ReturnType<typeof plan>["stages"];
 }) {
@@ -490,7 +543,14 @@ function Balance({
     (_, i) => bottom + i * step,
   );
   const [lo, hi] = current ? limits(m, current.weight) : [0, 0];
-  const colors = ["#64748b", "#7c3aed", "#0369a1", "#0f766e", "#c2410c"];
+  const colors = [
+    "#64748b",
+    "#7c3aed",
+    "#0369a1",
+    "#0f766e",
+    "#c2410c",
+    "#be185d",
+  ];
   const ink = (i: number) => (stages[i].ok ? colors[i] : "#be123c");
   const xTicks = Array.from(
     { length: 6 },
@@ -499,6 +559,11 @@ function Balance({
   return (
     <section className={box}>
       <h2 className="text-lg font-bold">Mass &amp; balance</h2>
+      {estimated && (
+        <p className="text-sm text-sky-800">
+          Estimated using required ramp fuel · verify fuel on board.
+        </p>
+      )}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <div className="min-w-0">
           <div className="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 gap-y-1 tabular-nums text-right text-[13px] sm:text-sm">
@@ -547,7 +612,7 @@ function Balance({
             ))}
           </div>
           <p className="mt-3 text-xs leading-5 text-zinc-600">
-            {rows.length < 5
+            {rows.length < 6
               ? "Complete loading and add enough ramp fuel to show the remaining phases."
               : "Select a phase to highlight it on the chart."}
           </p>
@@ -607,11 +672,71 @@ function Balance({
               />
             )}
             <polyline
-              points={rows.map((s) => [X(s.cg), Y(s.weight)]).join(" ")}
+              points={stages
+                .slice(0, 4)
+                .filter((s) => s.available)
+                .map((s) => [X(s.cg), Y(s.weight)])
+                .join(" ")}
               stroke="#334155"
               strokeWidth="1.5"
               fill="none"
             />
+            {stages
+              .slice(4)
+              .map((s, i) =>
+                s.available && stages[3].available ? (
+                  <line
+                    key={i}
+                    x1={X(stages[3].cg)}
+                    y1={Y(stages[3].weight)}
+                    x2={X(s.cg)}
+                    y2={Y(s.weight)}
+                    stroke={ink(i + 4)}
+                    strokeDasharray="3 2"
+                  />
+                ) : null,
+              )}
+            {stages.map((s, i) => {
+              if (!s.available) return null;
+              const right = X(s.cg) < 208;
+              const labelX = right ? 331 : 85;
+              const labelY =
+                42 +
+                [...rows].sort((a, b) => b.weight - a.weight).indexOf(s) * 29;
+              return (
+                <g
+                  key={s.name}
+                  onClick={() => select(i)}
+                  className="cursor-pointer"
+                >
+                  <path
+                    d={`M${X(s.cg)} ${Y(s.weight)} L${labelX + (right ? -25 : 25)} ${labelY}`}
+                    stroke={ink(i)}
+                    opacity={active === i ? 1 : 0.5}
+                    fill="none"
+                  />
+                  <rect
+                    x={labelX - 25}
+                    y={labelY - 9}
+                    width="50"
+                    height="18"
+                    rx="4"
+                    fill={i === active ? ink(i) : "white"}
+                    stroke={ink(i)}
+                  />
+                  <text
+                    x={labelX}
+                    y={labelY + 3.5}
+                    textAnchor="middle"
+                    fontWeight="600"
+                    fontSize="11"
+                    fill={i === active ? "white" : ink(i)}
+                  >
+                    {["ZFM", "Ramp", "T/O", "LDG", "ALT 1", "ALT 2"][i]}
+                  </text>
+                </g>
+              );
+            })}
             {stages.map((s, i) =>
               s.available && i !== active ? (
                 <circle
@@ -637,13 +762,13 @@ function Balance({
               />
             )}
           </svg>
-          <div className="mb-3 grid grid-cols-2 gap-2 text-xs tabular-nums">
-            {[3, 4].map((i) => {
+          <div className="mb-3 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs tabular-nums">
+            {[3, 4, 5].map((i) => {
               const s = stages[i];
               return (
                 <div key={s.name} className="rounded-lg bg-zinc-50 p-2">
                   <strong style={{ color: s.available ? ink(i) : "#71717a" }}>
-                    {i === 3 ? "LDG" : "ALT"} ·{" "}
+                    {i === 3 ? "LDG" : s.name} ·{" "}
                     {s.available ? fmt(s.weight) + " kg" : "—"}
                   </strong>
                   <div className="mt-1 text-zinc-600">

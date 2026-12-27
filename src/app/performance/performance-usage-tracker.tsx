@@ -208,6 +208,7 @@ function buildUsageEvent(
 function isPerformanceDownloadButton(text: string) {
   return (
     text === "export pdf" ||
+    text === "export performance pdf" ||
     text.startsWith("export rvp.cfi.066.02") ||
     text.startsWith("download do formulário") ||
     text.startsWith("download do kneeboard") ||

@@ -64,7 +64,7 @@ for (const [model, reg, weight, to, ld, roc, capacity] of [
       "2026-12-25",
       x,
       plan(model, x),
-      Array(3).fill([
+      Array(4).fill([
         "LPSO",
         "03 / 26",
         390,
@@ -80,7 +80,7 @@ for (const [model, reg, weight, to, ld, roc, capacity] of [
         roc,
       ]),
     );
-    assert.equal((await PDFDocument.load(b)).getPageCount(), 2);
+    assert.equal((await PDFDocument.load(b)).getPageCount(), 3);
     if (process.env.DIAMOND_RENDER)
       fs.writeFileSync(process.env.DIAMOND_RENDER + "/" + model + ".pdf", b);
   });
@@ -101,7 +101,7 @@ for (const [model, reg] of [
     const p = plan(model, x);
     assert.deepEqual(
       p.stages.map((s) => s.available),
-      [true, false, false, false, false],
+      [true, false, false, false, false, false],
     );
     assert.ok(
       p.stages
@@ -111,7 +111,7 @@ for (const [model, reg] of [
     const partial = plan(model, { ...x, ramp: p.fuel[0] + 1 });
     assert.deepEqual(
       partial.stages.map((s) => s.available),
-      [true, true, true, false, false],
+      [true, true, true, false, false, false],
     );
     assert.ok(partial.issues.includes("Insufficient ramp fuel."));
   });
@@ -129,8 +129,8 @@ for (const [model, reg, capacity] of [
       const [z, , to, ld, alt] = p.stages;
       const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-8);
       close(ld.weight, to.weight - p.fuel[4] * x.density);
-      close(alt.weight, ld.weight - p.fuel[6] * x.density);
-      close(alt.total, ld.total - p.fuel[6] * x.density * 2.63);
+      close(alt.weight, ld.weight - p.diversions[0] * x.density);
+      close(alt.total, ld.total - p.diversions[0] * x.density * 2.63);
       for (const point of [ld, alt]) {
         close(point.total, z.total + point.litres * x.density * 2.63);
         close(point.cg, point.total / point.weight);
@@ -140,4 +140,31 @@ for (const [model, reg, capacity] of [
       close(shorter[3].cg, ld.cg);
     },
   );
+}
+for (const [model, reg, ramp] of [
+  ["DA40", "PH-TSG", 106],
+  ["DA42", "PH-TSZ", 189.2],
+]) {
+  test(model + " two independent alternates and governing fuel", () => {
+    const x = {
+      ...defaults(model, reg),
+      front: 145,
+      ramp,
+      alternate: 30,
+      alternate2: 40,
+    };
+    const a = plan(model, x),
+      b = plan(model, { ...x, alternate: 40, alternate2: 30 });
+    assert.equal(a.stages.length, 6);
+    assert.equal(a.fuel[6], (40 * x.flow) / 60);
+    assert.equal(a.fuel[8], b.fuel[8]);
+    assert.equal(a.stages[4].weight, b.stages[5].weight);
+    assert.equal(a.stages[5].weight, b.stages[4].weight);
+    assert.ok(
+      Math.abs(
+        a.stages[5].weight - a.stages[3].weight + a.diversions[1] * x.density,
+      ) < 1e-8,
+    );
+    assert.equal(a.stages[5].cg, a.stages[5].total / a.stages[5].weight);
+  });
 }
