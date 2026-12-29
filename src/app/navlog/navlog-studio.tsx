@@ -1008,7 +1008,7 @@ export function NavlogStudio({ aircraftType, onOpenAccount }: { aircraftType: Na
             </div>
           </div>
         </div>
-        {diamondCapacity ? <p className="bg-amber-50 p-4 text-sm text-amber-950">Preview · Verify speeds and fuel assumptions. Single flow at 75% power. Enter actual start fuel (standard tanks, up to {diamondCapacity} L).</p> : null}
+        {diamondCapacity ? <p className="bg-amber-50 p-4 text-sm text-amber-950">Verify speeds and fuel assumptions. Single flow at 75% power. Enter actual start fuel (standard tanks, up to {diamondCapacity} L).</p> : null}
         {isFleetC152 ? (
           <div className="border-t border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
             <p>Standard tanks · {C152_STANDARD_USABLE_FUEL_GAL} US gal usable</p>

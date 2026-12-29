@@ -313,7 +313,7 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
         onChangeCapture={() => verify(false)}
       >
         <div className="rounded-xl bg-amber-50 p-4 text-amber-950">
-          <strong>Preview · Not for flight.</strong> Check the current weighing
+          Check the current weighing
           report and aircraft configuration. Standard tanks · no auxiliary fuel
           or de-icing · base mass limits.{" "}
           {twin
