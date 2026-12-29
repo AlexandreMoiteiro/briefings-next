@@ -1057,7 +1057,8 @@ export async function buildNavlogFormPdf({
 
   if (setup.aircraftType === "Diamond DA40 NG" || setup.aircraftType === "Diamond DA42 NG") {
     for (const page of outputPdf.getPages()) {
-      page.drawText("DRAFT - NOT FOR FLIGHT", {x: 30, y: 8, size: 10, color: rgb(0.8, 0, 0)});
+      const crop = page.getCropBox();
+      page.drawText("DRAFT - NOT FOR FLIGHT", {x: crop.x + 147, y: crop.y + 8, size: 9, color: rgb(0.8, 0, 0)});
     }
   }
   return outputPdf.save();
