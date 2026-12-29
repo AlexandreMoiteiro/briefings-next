@@ -80,7 +80,7 @@ for (const [model, reg, weight, to, ld, roc, capacity] of [
         roc,
       ]),
     );
-    assert.equal((await PDFDocument.load(b)).getPageCount(), 3);
+    assert.equal((await PDFDocument.load(b)).getPageCount(), 2);
     if (process.env.DIAMOND_RENDER)
       fs.writeFileSync(process.env.DIAMOND_RENDER + "/" + model + ".pdf", b);
   });

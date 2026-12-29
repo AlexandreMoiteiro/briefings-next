@@ -177,11 +177,13 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
     if (v)
       columns.push([
         l.icao,
-        r.id + " / " + r.qfu,
+        r.id + " / " + Math.round(r.qfu),
         ad.elev_ft,
         l.qnhHpa,
         l.tempC,
-        l.windFrom + " / " + l.windKt,
+        String(Math.round(l.windFrom)).padStart(3, "0") +
+          " / " +
+          Math.round(l.windKt),
         Math.round(pa),
         da,
         r.toda,
@@ -294,7 +296,9 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
       );
       link.download =
         "Performance-" + m + "-" + reg + "-" + date + "-DRAFT.pdf";
+      document.body.appendChild(link);
       link.click();
+      link.remove();
       setTimeout(() => URL.revokeObjectURL(link.href), 30000);
     } catch {
       window.alert("Could not generate the draft PDF.");
@@ -473,10 +477,7 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
         </section>
         <section className={box}>
           <h2 className="text-lg font-bold">Performance PDF</h2>
-          <p>
-            {twin ? "RVP.CFI.074.01" : "RVP.CFI.069.02"} · M&amp;B, runway
-            performance and fuel plan, plus a four-airfield comparison.
-          </p>
+          <p>Departure, Arrival, Alternate 1 and Alternate 2 are included.</p>
           {issues.map((s) => (
             <p className="text-red-700" key={s}>
               {s}
@@ -495,7 +496,7 @@ export function DiamondClient({ model: m }: { model: Diamond }) {
             disabled={!verified || busy || !!issues.length || !date}
             onClick={download}
           >
-            Export Performance PDF
+            Export PDF
           </button>
         </section>
       </div>
