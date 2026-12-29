@@ -168,3 +168,16 @@ for (const [model, reg, ramp] of [
     assert.equal(a.stages[5].cg, a.stages[5].total / a.stages[5].weight);
   });
 }
+
+test("Zero minutes and litres are printed, including rounded zeros", () => {
+  const {
+    formatFuelTime,
+    formatFuelLiters,
+  } = require("../src/lib/performance/fuel-planning.ts");
+  for (const n of [0, 0.01, 0.4]) {
+    assert.equal(formatFuelTime(n), "0");
+    assert.equal(formatFuelLiters(n), "0");
+  }
+  assert.equal(formatFuelTime(75), "01:15");
+  assert.equal(formatFuelLiters(12.6), "13");
+});

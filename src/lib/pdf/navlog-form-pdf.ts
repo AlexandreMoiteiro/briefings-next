@@ -575,7 +575,7 @@ function routeStartCode(waypoints: NavlogRouteWaypoint[]) {
 }
 
 function routeEndCode(waypoints: NavlogRouteWaypoint[]) {
-  const last = waypoints.at(-1);
+  const last = waypoints.find((point) => point.alternateMarker) ?? waypoints.at(-1);
   return last?.point.code || last?.point.name || "";
 }
 

@@ -1,9 +1,5 @@
-import {splitRect,drawCentered,drawSplitField} from "./split-alternate";
-import {
-  PDFDocument,
-  StandardFonts,
-  rgb,
-} from "pdf-lib";
+import { drawSplitField } from "./split-alternate";
+import { PDFDocument, StandardFonts } from "pdf-lib";
 import type {
   PerformanceLegResult,
   PerformanceLegRole,
@@ -14,10 +10,7 @@ import {
   recalculateFuelPlan,
   type FuelPlanningInput,
 } from "@/lib/performance/fuel-planning";
-import type {
-  TecnamMbInput,
-  TecnamMbResult,
-} from "@/lib/performance/mb";
+import type { TecnamMbInput, TecnamMbResult } from "@/lib/performance/mb";
 import type { TecnamPerformanceRow } from "@/lib/performance/tecnam-performance";
 
 const TEMPLATE_URL =
@@ -54,7 +47,7 @@ function dateForPdf(value: string) {
 
 function resultForRole(
   results: PerformanceLegResult[],
-  role: PerformanceLegRole
+  role: PerformanceLegRole,
 ) {
   return results.find((result) => result.leg.role === role) ?? null;
 }
@@ -71,17 +64,35 @@ function runwayString(result: PerformanceLegResult) {
 
 function windString(result: PerformanceLegResult) {
   return `${String(Math.round(result.leg.windFrom)).padStart(3, "0")} / ${Math.round(
-    result.leg.windKt
+    result.leg.windKt,
   )}`;
 }
 
 function roleValues(
   result: PerformanceLegResult | null,
-  row: TecnamPerformanceRow | null
-) {
-  if (!result || !result.aerodrome || !result.bestRunway) {
-    return {} as Record<string, unknown>;
+  row: TecnamPerformanceRow | null,
+): Record<string, string | number> {
+  if (!result || !result.aerodrome || !result.bestRunway || !row) {
+    throw new Error("Complete all four aerodromes before exporting.");
   }
+  if (
+    ![
+      result.leg.tempC,
+      result.leg.qnhHpa,
+      result.leg.windFrom,
+      result.leg.windKt,
+      result.pressureAltitudeFt,
+      result.densityAltitudeFt,
+      result.aerodrome.elev_ft,
+      result.bestRunway.qfu,
+      row.todaM,
+      row.takeoff50M,
+      row.ldaM,
+      row.landing50M,
+      row.rocFpm,
+    ].every(Number.isFinite)
+  )
+    throw new Error("Check performance data for " + result.leg.icao);
   return {
     Airfield: result.leg.icao,
     QFU: runwayString(result),
@@ -91,25 +102,25 @@ function roleValues(
     Wind: windString(result),
     PA: Math.round(result.pressureAltitudeFt),
     DA: Math.round(result.densityAltitudeFt),
-    TODA: row ? Math.round(row.todaM) : "",
-    TODR: row ? Math.round(row.takeoff50M) : "",
-    LDA: row ? Math.round(row.ldaM) : "",
-    LDR: row ? Math.round(row.landing50M) : "",
-    ROC: row ? Math.round(row.rocFpm) : "",
+    TODA: Math.round(row.todaM),
+    TODR: Math.round(row.takeoff50M),
+    LDA: Math.round(row.ldaM),
+    LDR: Math.round(row.landing50M),
+    ROC: Math.round(row.rocFpm),
   };
 }
 
-function setText(form: ReturnType<PDFDocument["getForm"]>, name: string, value: unknown) {
-  try {
-    form.getTextField(name).setText(clean(value));
-  } catch {
-    // Template revisions do not always contain every legacy field.
-  }
+function setText(
+  form: ReturnType<PDFDocument["getForm"]>,
+  name: string,
+  value: unknown,
+) {
+  form.getTextField(name).setText(clean(value));
 }
 
 function fieldRect(
   form: ReturnType<PDFDocument["getForm"]>,
-  name: string
+  name: string,
 ): Rect | null {
   try {
     const field = form.getField(name) as unknown as {
@@ -124,17 +135,21 @@ function fieldRect(
 }
 
 export async function buildP2008PerformancePdfV2(
-  input: BuildP2008PerformancePdfV2Input
+  input: BuildP2008PerformancePdfV2Input,
 ) {
+  if (!input.date || !input.registration)
+    throw new Error("Enter the date and registration.");
   const response = await fetch(TEMPLATE_URL, { cache: "no-store" });
-  if (!response.ok) throw new Error("P2008 performance template is unavailable.");
+  if (!response.ok)
+    throw new Error("P2008 performance template is unavailable.");
   const pdf = await PDFDocument.load(await response.arrayBuffer());
   const form = pdf.getForm();
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const plan = recalculateFuelPlan(input.fuelPlan);
   const crewKg =
-    Number(input.mbInput.studentKg ?? 0) + Number(input.mbInput.instructorKg ?? 0);
+    Number(input.mbInput.studentKg ?? 0) +
+    Number(input.mbInput.instructorKg ?? 0);
   const values: Record<string, unknown> = {
     Aircraf_Reg: input.registration,
     Date: dateForPdf(input.date),
@@ -142,9 +157,9 @@ export async function buildP2008PerformancePdfV2(
     EmptyWeight_A: n(input.mb.empty.armM, 3),
     EmptyWeight_M: n(input.mb.empty.momentKgM, 0),
     "Pilot&Passenger_W": `${Math.round(
-      Number(input.mbInput.studentKg ?? 0)
+      Number(input.mbInput.studentKg ?? 0),
     )}+${Math.round(Number(input.mbInput.instructorKg ?? 0))}=${Math.round(
-      crewKg
+      crewKg,
     )}`,
     "Pilot&Passenger_M": n(input.mb.pilotPassenger.momentKgM, 0),
     Baggage_W: n(input.mb.baggage.weightKg, 0),
@@ -185,7 +200,7 @@ export async function buildP2008PerformancePdfV2(
   for (const [suffix, role] of regularRoles) {
     const roleData = roleValues(
       resultForRole(input.performanceResults, role),
-      rowForRole(input.rows, role)
+      rowForRole(input.rows, role),
     );
     Object.entries(roleData).forEach(([key, value]) => {
       values[`${key}_${suffix}`] = value;
@@ -208,7 +223,7 @@ export async function buildP2008PerformancePdfV2(
     "ROC_Alt",
   ];
   const alternateRects = new Map(
-    alternateFieldNames.map((name) => [name, fieldRect(form, name)] as const)
+    alternateFieldNames.map((name) => [name, fieldRect(form, name)] as const),
   );
   alternateFieldNames.forEach((name) => {
     values[name] = "";
@@ -221,14 +236,14 @@ export async function buildP2008PerformancePdfV2(
   }
   form.flatten();
 
-  const page = pdf.getPages()[0];
+  const page = pdf.getPage(1);
   const alternate1 = roleValues(
     resultForRole(input.performanceResults, "Alternate"),
-    rowForRole(input.rows, "Alternate")
+    rowForRole(input.rows, "Alternate"),
   );
   const alternate2 = roleValues(
     resultForRole(input.performanceResults, "Alternate 2"),
-    rowForRole(input.rows, "Alternate 2")
+    rowForRole(input.rows, "Alternate 2"),
   );
   const fieldKey: Record<string, string> = {
     Airfield_Alt: "Airfield",
@@ -247,24 +262,25 @@ export async function buildP2008PerformancePdfV2(
   };
   alternateFieldNames.forEach((name) => {
     const rect = alternateRects.get(name);
-    if (!rect) return;
+    if (!rect) throw new Error("Missing P2008 template field " + name);
     const key = fieldKey[name];
-    drawSplitField(page, rect, alternate1[key], alternate2[key], font);
+    // The form widgets are inset from the printed grid on page 2.
+    drawSplitField(
+      page,
+      { x: 420, width: 120, y: rect.y + rect.height / 2 - 11, height: 22 },
+      alternate1[key],
+      alternate2[key],
+      font,
+    );
   });
 
-  const airfieldRect = alternateRects.get("Airfield_Alt");
-  if (airfieldRect) {
-    const headerRect = {
-      x: airfieldRect.x,
-      y: airfieldRect.y + airfieldRect.height + 2,
-      width: airfieldRect.width,
-      height: 11,
-    };
-    page.drawRectangle({ ...headerRect, color: rgb(1, 1, 1) });
-    const [left, right] = splitRect(headerRect);
-    drawCentered(page, left, "Alternate 1", bold, 5.5);
-    drawCentered(page, right, "Alternate 2", bold, 5.5);
-  }
+  drawSplitField(
+    page,
+    { x: 420, width: 120, y: page.getHeight() - 123.5, height: 22 },
+    "Alternate 1",
+    "Alternate 2",
+    bold,
+  );
 
   pdf.setTitle(`P2008 ${input.registration} M&B and Performance`);
   pdf.setCreator("Briefings");
@@ -275,7 +291,7 @@ export async function buildP2008PerformancePdfV2(
 export function downloadP2008PerformancePdfV2(
   bytes: Uint8Array,
   registration: string,
-  date: string
+  date: string,
 ) {
   const blob = new Blob([Uint8Array.from(bytes)], { type: "application/pdf" });
   const url = URL.createObjectURL(blob);

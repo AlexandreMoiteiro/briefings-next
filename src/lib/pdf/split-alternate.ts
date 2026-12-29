@@ -61,6 +61,6 @@ export function drawSplitField(
     thickness: 0.45,
     color: rgb(0.15, 0.15, 0.15),
   });
-  drawCentered(page, left, leftValue, font);
-  drawCentered(page, right, rightValue, font);
+  drawCentered(page, left, leftValue, font, 8.5);
+  drawCentered(page, right, rightValue, font, 8.5);
 }

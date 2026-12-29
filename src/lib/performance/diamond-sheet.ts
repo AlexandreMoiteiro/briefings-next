@@ -18,7 +18,15 @@ export async function sheet(
     p.issues.length ||
     p.stages.some((s) => !s.available || !s.ok) ||
     columns.length !== 4 ||
-    columns.some((c) => c.length !== 13)
+    columns.some(
+      (c) =>
+        c.length !== 13 ||
+        c.some((value) =>
+          typeof value === "number" ? !Number.isFinite(value) : !value?.trim(),
+        ),
+    ) ||
+    !date ||
+    !reg
   )
     throw new Error("Incomplete performance data");
   const doc = await PDFDocument.load(template),
@@ -75,6 +83,8 @@ export async function sheet(
     put(a, 504, y, total.toFixed(2));
   }
   p.loads.forEach(([w, arm], i) => row(i, w, arm, i === 0));
+  // Unused loading stations in the standard configuration carry no mass or moment.
+  for (const i of twin ? [6, 7, 8, 11, 15] : [4, 5, 6, 7]) row(i, 0, 0);
   const [z, r, to, ld] = p.stages;
   function sum(i: number, s: typeof z) {
     row(i, s.weight, s.cg, true, s.total);

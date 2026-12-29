@@ -160,7 +160,7 @@ export function defaultFuelPlanForAircraft(
 export function formatFuelTime(minutes: number) {
   const rounded = roundMinutes(minutes);
 
-  if (rounded === 0) return "";
+  if (rounded === 0) return "0";
 
   if (rounded < 60) return `${rounded}'`;
 
@@ -172,5 +172,5 @@ export function formatFuelTime(minutes: number) {
 
 export function formatFuelLiters(liters: number) {
   const value = roundFuel(liters);
-  return value > 0 ? String(value) : "";
+  return String(value);
 }

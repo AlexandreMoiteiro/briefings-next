@@ -90,6 +90,14 @@ export function AircraftPicker<T extends string>({
           );
         })}
       </div>
+      <p className="mt-5 text-center text-sm leading-6 text-zinc-600">
+        Missing a registration?{" "}
+        <a className="font-medium text-sky-800 underline underline-offset-4 hover:text-sky-950" href="/feedback">
+          Contact me
+        </a>{" "}
+        with the registration and your email. I’ll let you know how to send the
+        current weighing report, flight manual and applicable supplements.
+      </p>
     </section>
   );
 }
