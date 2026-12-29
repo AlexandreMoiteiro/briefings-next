@@ -81,6 +81,7 @@ function fmtEfobPdf(liters: number) {
 }
 
 function fmtPlannedBurnPdf(liters: number) {
+  if (liters > 0 && liters < 1) return liters < 0.05 ? "<0.1" : liters.toFixed(1);
   const roundedLiters = Math.max(0, Math.round(liters || 0));
   const roundedGallons = Math.max(0, Math.round(litersToUsg(roundedLiters)));
 

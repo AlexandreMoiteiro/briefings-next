@@ -181,3 +181,48 @@ test("Zero minutes and litres are printed, including rounded zeros", () => {
   assert.equal(formatFuelTime(75), "01:15");
   assert.equal(formatFuelLiters(12.6), "13");
 });
+
+const { buildNavlogCalculation } = require("../src/lib/navlog-engine.ts");
+const { navlogRouteTimes } = require("../src/lib/navlog-route-times.ts");
+for (const [aircraftType, fuelFlowLh, cruiseTas] of [
+  ["Diamond DA40 NG", 25, 120],
+  ["Diamond DA42 NG", 49, 145],
+]) {
+  test(
+    aircraftType + " retains fuel across short legs, a hold and diversion",
+    () => {
+      const setup = {
+        aircraftType,
+        fuelFlowLh,
+        cruiseTas,
+        startEfob: 90.5,
+        taxiMin: 20,
+        startClock: "12:00",
+        windFrom: 0,
+        windKt: 0,
+        magVar: 0,
+        magDirection: "W",
+      };
+      const fixes = Array.from({ length: 26 }, (_, i) => ({
+        id: String(i),
+        point: { code: "WP" + i, lat: 39 + i / 40, lon: -8, src: "VFR" },
+        altitudeFt: 3000,
+        stopMin: i === 18 ? 3 : 0,
+        useGlobalWind: true,
+      }));
+      const { legs } = buildNavlogCalculation(setup, fixes, null);
+      assert.equal(legs.length, 25);
+      assert.ok(legs.every((l) => l.burnL > 0 && l.eteSec > 0));
+      const t = navlogRouteTimes(legs, "18", setup.taxiMin);
+      assert.ok(t.alternateTimeSec > 0);
+      const remaining = (sec) => setup.startEfob - (sec * fuelFlowLh) / 3600;
+      assert.ok(
+        Math.abs(remaining(t.blockTimeSec) - t.destinationEfobL) < 1e-8,
+      );
+      assert.ok(
+        Math.abs(remaining(t.blockPlusAlternateSec) - legs.at(-1).efobEndL) <
+          1e-8,
+      );
+    },
+  );
+}

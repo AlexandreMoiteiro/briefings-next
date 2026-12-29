@@ -470,7 +470,11 @@ export function buildNavlogCalculation(
 
   const legs: NavlogLeg[] = [];
   let timeCursor = Math.max(0, setup.taxiMin * 60);
-  const taxiFuelL = rf((setup.fuelFlowLh * setup.taxiMin) / 60);
+  // Keep the Diamond balance unrounded between fixes. At 25 L/h, rounding
+  // each minute to whole litres would discard the entire burn on short legs.
+  const diamond = setup.aircraftType === "Diamond DA40 NG" || setup.aircraftType === "Diamond DA42 NG";
+  const fuel = (litres: number) => diamond ? litres : rf(litres);
+  const taxiFuelL = fuel((setup.fuelFlowLh * setup.taxiMin) / 60);
   let efob = Math.max(0, setup.startEfob - taxiFuelL);
 
   for (let index = 0; index < nodes.length - 1; index += 1) {
@@ -500,15 +504,17 @@ export function buildNavlogCalculation(
 
     const { th, gs } = windTriangle(tc, tas, windFrom, windKt);
     const mh = applyMagVar(th, setup.magVar, setup.magDirection);
-    const eteSec = gs > 0 && dist > 0 ? rt((dist / gs) * 3600) : 0;
-    const burnL = rf((setup.fuelFlowLh * eteSec) / 3600);
+    const eteSec = !(gs > 0) ? 0 : diamond
+      ? Math.round((distRaw / gs) * 3600)
+      : rt((dist / gs) * 3600);
+    const burnL = fuel((setup.fuelFlowLh * eteSec) / 3600);
 
     const holdSec = to.stopMin > 0 ? rt(to.stopMin * 60) : 0;
-    const holdBurnL = holdSec > 0 ? rf((setup.fuelFlowLh * holdSec) / 3600) : 0;
+    const holdBurnL = holdSec > 0 ? fuel((setup.fuelFlowLh * holdSec) / 3600) : 0;
 
     const efobStartL = efob;
-    const efobAfterLegL = Math.max(0, rf(efobStartL - burnL));
-    const efobEndL = Math.max(0, rf(efobAfterLegL - holdBurnL));
+    const efobAfterLegL = Math.max(0, fuel(efobStartL - burnL));
+    const efobEndL = Math.max(0, fuel(efobAfterLegL - holdBurnL));
 
     const clockStart = formatClock(timeCursor, setup.startClock);
     const clockArrive = formatClock(timeCursor + eteSec, setup.startClock);

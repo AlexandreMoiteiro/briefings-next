@@ -70,6 +70,7 @@ const FINAL_RESERVE_MIN = 45;
 const NAVLOG_SESSION_DRAFT_KEY = "briefings_navlog_draft_v1";
 
 function formatFuelDisplay(liters: number) {
+  if (liters > 0 && liters < 1) return liters < 0.05 ? "<0.1(0)" : liters.toFixed(1) + "(0)";
   const roundedLiters = Math.max(0, Math.round(liters || 0));
   const roundedGallons = Math.max(
     0,
